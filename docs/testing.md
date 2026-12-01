@@ -117,8 +117,8 @@ the app's shapes. The running app never uses them.
 
 ## Before merging
 
-There is no CI service; run the checks yourself before merging a pull request into `main` (Render deploys `main`
-automatically):
+GitHub Actions runs these checks on every pull request (see [Continuous integration](ci.md)). Running them locally
+first is faster than waiting for CI:
 
 ```bash
 npm run lint && npm run typecheck && npm run test:all && npm run build
