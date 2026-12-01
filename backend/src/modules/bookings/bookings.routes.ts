@@ -24,7 +24,14 @@ export function createBookingsRouter(service: BookingsService, guards: BookingGu
     asyncHandler(controller.create),
   );
   router.get('/bookings/mine', guards.requireAuth, asyncHandler(controller.mine));
-  // Guest retrieval stays public: the 256-bit lookup token itself is the credential.
-  router.post('/bookings/lookup', lookupLimiter, asyncHandler(controller.lookup));
+  // Lookup needs both a session and the 256-bit booking code, and only finds the user's own
+  // bookings (or legacy bookings without an owner).
+  router.post(
+    '/bookings/lookup',
+    lookupLimiter,
+    guards.requireAuth,
+    guards.requireSameOrigin,
+    asyncHandler(controller.lookup),
+  );
   return router;
 }

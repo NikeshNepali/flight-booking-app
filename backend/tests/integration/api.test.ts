@@ -109,6 +109,7 @@ describe('API with PostgreSQL', () => {
 
     const lookup = await request(app)
       .post('/api/bookings/lookup')
+      .set('Cookie', await cookieFor(app))
       .send({ token: created.body.data.lookupToken });
     expect(lookup.status).toBe(200);
     expect(lookup.body.data).toMatchObject({ status: 'confirmed', bookingReference: 'RZPNX8' });
@@ -219,6 +220,7 @@ describe('API with PostgreSQL', () => {
 
     const lookup = await request(app)
       .post('/api/bookings/lookup')
+      .set('Cookie', await cookieFor(app))
       .send({ token: created.body.data.lookupToken });
     expect(lookup.body.data.status).toBe('confirmed');
   });
@@ -289,6 +291,7 @@ describe('API with PostgreSQL', () => {
     const { app } = buildApp();
     const res = await request(app)
       .post('/api/bookings/lookup')
+      .set('Cookie', await cookieFor(app))
       .send({ token: 'a'.repeat(43) });
     expect(res.status).toBe(404);
   });

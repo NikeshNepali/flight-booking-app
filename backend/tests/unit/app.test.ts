@@ -55,13 +55,12 @@ describe('HTTP API', () => {
     expect(res.body.data.offers[0].owner.name).toBe('Duffel Airways');
   });
 
-  it('booking lookup is a non-cacheable POST returning 404 for unknown codes', async () => {
+  it('booking lookup requires sign-in', async () => {
     const res = await request(app)
       .post('/api/bookings/lookup')
       .send({ token: 'x'.repeat(43) });
-    expect(res.status).toBe(404);
-    expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.body.error.message).toBe('No booking matches this code.');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('AUTH_REQUIRED');
   });
 
   it('unknown routes return 404 JSON', async () => {

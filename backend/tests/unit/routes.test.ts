@@ -146,6 +146,7 @@ describe('booking routes', () => {
       .send(bookingInput());
     const res = await request(app)
       .post('/api/bookings/lookup')
+      .set('Cookie', await cookieFor(app))
       .send({ token: created.body.data.lookupToken });
     expect(res.status).toBe(200);
     expect(res.body.data.providerOrderId).toBe('ord_0000TestOrder1');
@@ -154,9 +155,14 @@ describe('booking routes', () => {
 
   it('POST /api/bookings/lookup rejects malformed tokens with 400', async () => {
     const { app } = build();
-    expect((await request(app).post('/api/bookings/lookup').send({ token: 'short' })).status).toBe(
-      400,
-    );
+    expect(
+      (
+        await request(app)
+          .post('/api/bookings/lookup')
+          .set('Cookie', await cookieFor(app))
+          .send({ token: 'short' })
+      ).status,
+    ).toBe(400);
   });
 });
 

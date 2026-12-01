@@ -310,17 +310,71 @@ describe('protected booking endpoints', () => {
     expect(calls.createOrder).toBe(1);
   });
 
-  it('keep guest lookup by booking code public', async () => {
+  it('require sign-in to look up a booking by its code', async () => {
     const { app, loginAs } = build();
     const { cookie } = await loginAs();
     const created = await request(app)
       .post('/api/bookings')
       .set('Cookie', cookie)
       .send(bookingInput());
-    const lookup = await request(app)
+    const res = await request(app)
       .post('/api/bookings/lookup')
       .send({ token: created.body.data.lookupToken });
-    expect(lookup.status).toBe(200);
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('AUTH_REQUIRED');
+  });
+
+  it("only find the signed-in user's own bookings by code", async () => {
+    const { app, loginAs } = build();
+    const ada = await loginAs({ providerUserId: 'ada' });
+    const bob = await loginAs({ providerUserId: 'bob' });
+    const created = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', ada.cookie)
+      .send(bookingInput());
+    const token = created.body.data.lookupToken;
+
+    const own = await request(app)
+      .post('/api/bookings/lookup')
+      .set('Cookie', ada.cookie)
+      .send({ token });
+    expect(own.status).toBe(200);
+    expect(own.headers['cache-control']).toBe('no-store');
+
+    // Another user with the right code gets the same answer as for an unknown code.
+    const other = await request(app)
+      .post('/api/bookings/lookup')
+      .set('Cookie', bob.cookie)
+      .send({ token });
+    expect(other.status).toBe(404);
+    expect(other.body.error.message).toBe('No booking matches this code.');
+  });
+
+  it('still open bookings made before sign-in existed (no owner) for any signed-in user', async () => {
+    const { app, loginAs, bookingsRepository } = build();
+    const { cookie } = await loginAs();
+    const created = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', cookie)
+      .send(bookingInput());
+    bookingsRepository.bookings[0]!.userId = null; // a legacy guest booking
+    const other = await loginAs({ providerUserId: 'someone-else' });
+    const res = await request(app)
+      .post('/api/bookings/lookup')
+      .set('Cookie', other.cookie)
+      .send({ token: created.body.data.lookupToken });
+    expect(res.status).toBe(200);
+  });
+
+  it('reject cross-site lookups (CSRF)', async () => {
+    const { app, loginAs } = build();
+    const { cookie } = await loginAs();
+    const res = await request(app)
+      .post('/api/bookings/lookup')
+      .set('Cookie', cookie)
+      .set('Origin', 'https://evil.example.com')
+      .send({ token: 'a'.repeat(43) });
+    expect(res.status).toBe(403);
   });
 });
 

@@ -22,7 +22,7 @@ export function createBookingsController(service: BookingsService) {
     async lookup(req: Request, res: Response) {
       const { token } = parseOrThrow(lookupSchema, req.body);
       res.setHeader('Cache-Control', 'no-store');
-      sendSuccess(res, await service.lookup(token));
+      sendSuccess(res, await service.lookup(token, req.auth!.user.id));
     },
   };
 }

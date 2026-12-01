@@ -251,9 +251,14 @@ export function createBookingsService(deps: {
       return found.map((booking) => toBookingView(booking));
     },
 
-    async lookup(token: string): Promise<BookingView> {
+    /**
+     * Finds a booking by its private code for a signed-in user. A booking that belongs to
+     * another user answers exactly like an unknown code (no hint that it exists). Bookings made
+     * before sign-in existed (no owner) can be opened by any signed-in user holding the code.
+     */
+    async lookup(token: string, userId: string | null): Promise<BookingView> {
       const found = await repository.findByLookupTokenHash(hashToken(token));
-      if (!found) {
+      if (!found || (found.booking.userId !== null && found.booking.userId !== userId)) {
         throw new AppError(404, ErrorCodes.NOT_FOUND, 'No booking matches this code.');
       }
 
