@@ -1,0 +1,10 @@
+# ⚠️ INTENTIONAL CI FAILURE — demonstration only. Do not merge.
+#
+# This file contains leftover merge-conflict markers, as if a merge had been committed without
+# resolving it. The "Merge conflict check" fails on them. Delete this file to fix it.
+Departure time:
+<<<<<<< HEAD
+08:00
+=======
+09:30
+>>>>>>> feature/new-schedule
