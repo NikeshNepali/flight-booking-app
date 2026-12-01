@@ -20,8 +20,9 @@ export class ApiError extends Error {
 }
 
 export const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
   timeout: 100_000, // order creation can take a while at the airline
+  withCredentials: true, // send the session cookie (also when the API is on another dev port)
   headers: { 'Content-Type': 'application/json' },
 });
 

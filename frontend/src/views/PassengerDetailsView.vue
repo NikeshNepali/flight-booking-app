@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Lock } from 'lucide-vue-next';
 import BookingSteps from '@/components/booking/BookingSteps.vue';
 import PassengerFields from '@/components/booking/PassengerFields.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
+import { useAuth } from '@/composables/useAuth';
 import { useBookingDraft } from '@/composables/useBookingDraft';
 import { ApiError } from '@/services/api';
 import { getOffer } from '@/services/flights';
@@ -32,7 +33,12 @@ async function ensureOffer() {
     loading.value = false;
   }
 }
-onMounted(ensureOffer);
+onMounted(async () => {
+  await ensureOffer();
+  // Suggest the signed-in user's email for booking updates (they can change it).
+  const email = useAuth().state.current?.user.email;
+  if (email && !draft.contact.email) draft.contact.email = email;
+});
 
 async function submit() {
   if (!draft.offer) return;

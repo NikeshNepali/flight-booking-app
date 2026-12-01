@@ -150,16 +150,26 @@ describe('application router', () => {
         'confirmation',
         'flight-details',
         'home',
+        'login',
         'lookup',
+        'my-bookings',
         'not-found',
         'passengers',
         'results',
       ].sort(),
     );
 
-    await router.push('/booking/lookup');
+    await router.push('/booking/confirmation');
     await router.isReady();
-    expect(document.title).toBe('Find your booking · SkyRoute');
+    expect(document.title).toBe('Booking confirmation · SkyRoute');
+
+    // Pages that need sign-in.
+    const protectedPages = router
+      .getRoutes()
+      .filter((r) => r.meta.requiresAuth)
+      .map((r) => r.name)
+      .sort();
+    expect(protectedPages).toEqual(['checkout', 'lookup', 'my-bookings', 'passengers']);
 
     await router.push('/nowhere');
     expect(router.currentRoute.value.name).toBe('not-found');

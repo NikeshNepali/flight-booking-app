@@ -19,6 +19,7 @@ order (test mode by default). Guests retrieve bookings later with a private book
 | [Docker](docker.md) | Images, build targets, docker compose, ports |
 | [Continuous integration](ci.md) | GitHub Actions checks on pull requests and `main`, coverage artifacts |
 | [Deploying to Render](deployment-render.md) | Blueprint deploy, automatic deploys, environment, free-plan limits |
+| [Authentication](authentication.md) | OAuth sign-in (GitHub, Google), cryptographically protected sessions, protected endpoints |
 | [Security & privacy](security.md) | How secrets, personal data, payments and lookups are protected |
 | [Testing](testing.md) | Unit, integration and component tests, coverage, checks to run before merging |
 | [Test report](test-report.md) | Latest test results and coverage by file |
@@ -45,6 +46,7 @@ Browser ──▶ Vue app ──/api──▶ Express API ──HTTPS──▶ D
                                   └──▶ PostgreSQL (bookings, passengers, webhook events)
 ```
 
+- Booking requires **signing in with GitHub or Google** (OAuth 2.0 + PKCE); sessions are signed, hashed and encrypted.
 - A booking is **confirmed only after Duffel creates the airline order** — never just because a database row exists.
 - Flight search results are not stored; only completed bookings (with an itinerary snapshot) are.
 - Test mode is the default, and live bookings need two explicit settings.

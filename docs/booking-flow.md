@@ -54,6 +54,12 @@ The offer is fetched **again** from Duffel. If the price differs from the one sh
 and new prices. A countdown shows when the offer expires. Expired or unavailable offers show a clear message with a link
 to search again.
 
+### Sign-in
+
+Continuing to the passenger page requires signing in with GitHub or Google. Signed-out travellers are sent to
+`/login?returnTo=/book/<offer>/passengers` and come back to the same page afterwards (the offer is fetched again). See
+[Authentication](authentication.md).
+
 ### 3. Passenger details
 
 One form per passenger on the offer. Fields: title, gender, given name, family name, date of birth, plus passport
@@ -79,6 +85,7 @@ page during booking asks for confirmation.
 
 `POST /api/bookings` does the following, in order:
 
+0. Require a valid session cookie (`401 AUTH_REQUIRED`) and a same-origin request (`403 CSRF_REJECTED`).
 1. Refuse if bookings are disabled (live mode without `DUFFEL_LIVE_BOOKINGS_ENABLED=true`).
 2. **Idempotency.** If a booking with this `idempotencyKey` exists, return it (with a freshly issued lookup token)
    instead of creating another order.
@@ -99,7 +106,8 @@ code** with copy buttons for the code and a private link (`/booking/lookup#code=
 
 ### 7. Lookup
 
-`POST /api/bookings/lookup { token }` hashes the token and finds the booking. If the booking has a Duffel order and
+**Find my booking** requires sign-in. `POST /api/bookings/lookup { token }` hashes the token and finds the booking,
+only if it belongs to the signed-in user (another user's booking answers `404`, like an unknown code). If the booking has a Duffel order and
 was last updated more than a minute ago, the latest order is fetched from Duffel so cancellations and newly issued
 tickets show up.
 

@@ -70,8 +70,8 @@ describe('createBooking', () => {
     expect(second.booking.providerOrderId).toBe(first.booking.providerOrderId);
     // A fresh token is issued on replay; the old one no longer works.
     expect(second.booking.lookupToken).not.toBe(first.booking.lookupToken);
-    await expectAppError(service.lookup(first.booking.lookupToken!), ErrorCodes.NOT_FOUND);
-    await expect(service.lookup(second.booking.lookupToken!)).resolves.toMatchObject({
+    await expectAppError(service.lookup(first.booking.lookupToken!, null), ErrorCodes.NOT_FOUND);
+    await expect(service.lookup(second.booking.lookupToken!, null)).resolves.toMatchObject({
       status: 'confirmed',
     });
   });
@@ -228,7 +228,7 @@ describe('lookup refresh', () => {
         );
       },
     });
-    const view = await service.lookup(token);
+    const view = await service.lookup(token, null);
     expect(calls.getOrder).toBe(1);
     expect(view.ticketingStatus).toBe('issued');
   });
@@ -236,7 +236,7 @@ describe('lookup refresh', () => {
   it('does not call the provider again within a minute', async () => {
     const { service, calls, repository, token } = await bookedTwoMinutesAgo();
     repository.bookings[0]!.updatedAt = new Date();
-    await service.lookup(token);
+    await service.lookup(token, null);
     expect(calls.getOrder).toBe(0);
   });
 
@@ -246,7 +246,7 @@ describe('lookup refresh', () => {
         throw new AppError(502, ErrorCodes.PROVIDER_UNAVAILABLE, 'down');
       },
     });
-    await expect(service.lookup(token)).resolves.toMatchObject({
+    await expect(service.lookup(token, null)).resolves.toMatchObject({
       status: 'confirmed',
       bookingReference: 'RZPNX8',
     });

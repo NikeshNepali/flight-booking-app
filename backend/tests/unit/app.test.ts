@@ -5,7 +5,7 @@ import { createBookingsService } from '../../src/modules/bookings/bookings.servi
 import { createFlightsService } from '../../src/modules/flights/flights.service.js';
 import { createWebhooksService } from '../../src/modules/webhooks/webhooks.service.js';
 import { addDays, todayUtc } from '../../src/utils/dates.js';
-import { createFakeProvider, createMemoryRepository } from '../helpers.js';
+import { createFakeProvider, createMemoryRepository, createTestAuth } from '../helpers.js';
 
 function buildApp() {
   const repository = createMemoryRepository();
@@ -15,6 +15,7 @@ function buildApp() {
     flights: createFlightsService(provider),
     bookings,
     webhooks: createWebhooksService({ secret: 's', expectedLiveMode: false, repository, bookings }),
+    auth: createTestAuth().auth,
     allowedOrigins: ['http://localhost:5173'],
     health: async () => ({ status: 'ok' }),
   });
@@ -54,13 +55,12 @@ describe('HTTP API', () => {
     expect(res.body.data.offers[0].owner.name).toBe('Duffel Airways');
   });
 
-  it('booking lookup is a non-cacheable POST returning 404 for unknown codes', async () => {
+  it('booking lookup requires sign-in', async () => {
     const res = await request(app)
       .post('/api/bookings/lookup')
       .send({ token: 'x'.repeat(43) });
-    expect(res.status).toBe(404);
-    expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.body.error.message).toBe('No booking matches this code.');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('AUTH_REQUIRED');
   });
 
   it('unknown routes return 404 JSON', async () => {

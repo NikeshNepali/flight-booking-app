@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 import type { Database } from '../../db/index.js';
 import {
   bookingEvents,
@@ -57,6 +57,22 @@ export function createBookingsRepository(db: Database) {
       return withPassengers(row);
     },
 
+    /** All bookings made by a user, newest first. */
+    async findByUserId(userId: string): Promise<BookingWithPassengers[]> {
+      const rows = await db
+        .select()
+        .from(bookings)
+        .where(eq(bookings.userId, userId))
+        .orderBy(desc(bookings.createdAt))
+        .limit(100);
+      const result: BookingWithPassengers[] = [];
+      for (const row of rows) {
+        const withRows = await withPassengers(row);
+        if (withRows) result.push(withRows);
+      }
+      return result;
+    },
+
     async findByIdempotencyKey(key: string) {
       const [row] = await db
         .select()
@@ -95,10 +111,13 @@ export function createBookingsRepository(db: Database) {
       try {
         return await db.transaction(async (tx) => {
           const [created] = await tx.insert(bookings).values(booking).returning();
-          const createdPassengers = await tx
-            .insert(passengers)
-            .values(passengerRows.map((p) => ({ ...p, bookingId: created!.id })))
-            .returning();
+          const createdPassengers =
+            passengerRows.length === 0
+              ? []
+              : await tx
+                  .insert(passengers)
+                  .values(passengerRows.map((p) => ({ ...p, bookingId: created!.id })))
+                  .returning();
           return { booking: created!, passengers: createdPassengers };
         });
       } catch (error) {

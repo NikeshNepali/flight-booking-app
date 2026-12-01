@@ -14,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import type { ItinerarySnapshot } from '../../types/booking.js';
+import { users } from './auth.js';
 
 /**
  * pending   – row created, provider order not (yet) confirmed. Also used when the provider
@@ -46,6 +47,8 @@ export const bookings = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     /** Client-generated key; guarantees one provider order per checkout attempt. */
     idempotencyKey: uuid('idempotency_key').notNull().unique(),
+    /** The signed-in user who made the booking (null for bookings made before sign-in existed). */
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
     provider: text('provider').notNull().default('duffel'),
     providerOfferId: text('provider_offer_id').notNull(),
     providerOrderId: text('provider_order_id').unique(),
@@ -71,6 +74,7 @@ export const bookings = pgTable(
   (table) => [
     index('bookings_status_idx').on(table.status),
     index('bookings_created_at_idx').on(table.createdAt),
+    index('bookings_user_id_idx').on(table.userId),
     check('bookings_total_amount_non_negative', sql`${table.totalAmount} >= 0`),
     check('bookings_currency_format', sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check(

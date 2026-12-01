@@ -49,19 +49,17 @@ describe('DuffelClient.request', () => {
   });
 
   it('throws DuffelApiError with the error list and request id on non-2xx responses', async () => {
-    const fetchImpl = vi
-      .fn()
-      .mockResolvedValue(
-        jsonResponse(
-          422,
-          {
-            errors: [
-              { code: 'validation_required', type: 'validation_error', message: 'Field required' },
-            ],
-          },
-          { 'x-request-id': 'req_123' },
-        ),
-      );
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse(
+        422,
+        {
+          errors: [
+            { code: 'validation_required', type: 'validation_error', message: 'Field required' },
+          ],
+        },
+        { 'x-request-id': 'req_123' },
+      ),
+    );
     const error = await clientWith(fetchImpl)
       .request('GET', '/air/offers/off_1')
       .catch((e: unknown) => e);

@@ -30,6 +30,12 @@ vi.mock('@/services/flights', () => ({
   getHealth: vi.fn(),
 }));
 vi.mock('@/services/bookings', () => ({ createBooking: vi.fn(), lookupBooking: vi.fn() }));
+vi.mock('@/services/auth', () => ({
+  getCurrentUser: vi.fn().mockResolvedValue(null),
+  getAuthProviders: vi.fn().mockResolvedValue({ enabled: false, providers: [] }),
+  signOut: vi.fn(),
+  loginUrl: vi.fn(() => '/api/auth/login/github'),
+}));
 
 const flights = vi.mocked(flightsApi);
 const bookings = vi.mocked(bookingsApi);
@@ -55,6 +61,12 @@ function makeRouter(): Router {
       { path: '/book/:offerId/checkout', name: 'checkout', component: CheckoutView, props: true },
       { path: '/booking/confirmation', name: 'confirmation', component: BookingConfirmationView },
       { path: '/booking/lookup', name: 'lookup', component: BookingLookupView },
+      { path: '/login', name: 'login', component: { template: '<div>login</div>' } },
+      {
+        path: '/account/bookings',
+        name: 'my-bookings',
+        component: { template: '<div>mine</div>' },
+      },
       { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
     ],
   });

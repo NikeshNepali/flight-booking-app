@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { KeyRound, Loader2, Search } from 'lucide-vue-next';
 import BookingDetails from '@/components/booking/BookingDetails.vue';
 import { ApiError } from '@/services/api';
+import { codeFromHash, takeLookupCode } from '@/composables/usePendingLookupCode';
 import { lookupBooking } from '@/services/bookings';
 import type { BookingView } from '@/types';
 
@@ -31,10 +32,11 @@ async function submit() {
 }
 
 onMounted(() => {
-  // Private links use the URL fragment (#code=…), which browsers never send to servers.
-  const match = /code=([A-Za-z0-9_-]{43})/.exec(window.location.hash);
-  if (match?.[1]) {
-    code.value = match[1];
+  // Private links use the URL fragment (#code=…), which browsers never send to servers. If the
+  // user had to sign in first, the route guard kept the code in this tab (sessionStorage).
+  const linked = codeFromHash(window.location.hash) ?? takeLookupCode();
+  if (linked) {
+    code.value = linked;
     submit();
   }
 });
@@ -75,8 +77,11 @@ onMounted(() => {
       </div>
       <p v-if="error" class="field-error" role="alert">{{ error }}</p>
       <p id="lookup-help" class="mt-2 text-xs text-slate-500">
-        For your privacy, bookings can't be found by email or name. Lost your code? Contact the
-        airline with your booking reference.
+        You can only open bookings made with your account. For your privacy, bookings can't be found
+        by email or name. All your bookings are also listed under
+        <RouterLink :to="{ name: 'my-bookings' }" class="font-medium underline"
+          >My bookings</RouterLink
+        >. Lost your code? Contact the airline with your booking reference.
       </p>
     </form>
 

@@ -10,7 +10,17 @@ import { createWebhooksService } from '../../src/modules/webhooks/webhooks.servi
 import type { FlightProvider } from '../../src/types/provider.js';
 import { AppError, ErrorCodes } from '../../src/utils/AppError.js';
 import { hmacSha256Hex } from '../../src/utils/crypto.js';
-import { bookingInput, createFakeProvider, createMemoryRepository } from '../helpers.js';
+import {
+  bookingInput,
+  createFakeProvider,
+  createMemoryRepository,
+  createTestAuth,
+} from '../helpers.js';
+
+/** Each test app gets a signed-in session; cookieFor(app) returns its Cookie header. */
+/** Signs in lazily (only for tests that need it) and memoizes the Cookie header per app. */
+const sessionLogins = new WeakMap<object, () => Promise<string>>();
+const cookieFor = (app: object) => sessionLogins.get(app)!();
 
 const SECRET = 'whsec_routes';
 
@@ -18,6 +28,7 @@ function build(overrides: Partial<FlightProvider> = {}, frontendDist: string | n
   const repository = createMemoryRepository();
   const { provider, calls } = createFakeProvider(overrides);
   const bookings = createBookingsService({ repository, provider, bookingsAllowed: true });
+  const testAuth = createTestAuth({ allowedOrigins: ['https://app.example.com'] });
   const app = createApp({
     flights: createFlightsService(provider),
     bookings,
@@ -27,11 +38,14 @@ function build(overrides: Partial<FlightProvider> = {}, frontendDist: string | n
       repository,
       bookings,
     }),
+    auth: testAuth.auth,
     allowedOrigins: ['https://app.example.com'],
     health: async () => ({ status: 'ok' }),
     frontendDist,
   });
-  return { app, repository, calls };
+  let cookie: Promise<string> | undefined;
+  sessionLogins.set(app, () => (cookie ??= testAuth.loginAs().then((login) => login.cookie)));
+  return { app, repository, calls, testAuth };
 }
 
 describe('flight routes', () => {
@@ -86,7 +100,10 @@ describe('flight routes', () => {
 describe('booking routes', () => {
   it('POST /api/bookings returns 201 with the booking and a lookup token', async () => {
     const { app } = build();
-    const res = await request(app).post('/api/bookings').send(bookingInput());
+    const res = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
     expect(res.status).toBe(201);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body.data).toMatchObject({ status: 'confirmed', bookingReference: 'RZPNX8' });
@@ -101,7 +118,10 @@ describe('booking routes', () => {
         });
       },
     });
-    const res = await request(app).post('/api/bookings').send(bookingInput());
+    const res = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
     expect(res.status).toBe(202);
     expect(res.body.data.status).toBe('pending');
   });
@@ -110,6 +130,7 @@ describe('booking routes', () => {
     const { app } = build();
     const res = await request(app)
       .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
       .send({ ...bookingInput(), acceptedConditions: false });
     expect(res.status).toBe(400);
     expect(res.body.error.details.fields.map((f: { path: string }) => f.path)).toContain(
@@ -119,9 +140,13 @@ describe('booking routes', () => {
 
   it('POST /api/bookings/lookup finds a booking by its token', async () => {
     const { app } = build();
-    const created = await request(app).post('/api/bookings').send(bookingInput());
+    const created = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
     const res = await request(app)
       .post('/api/bookings/lookup')
+      .set('Cookie', await cookieFor(app))
       .send({ token: created.body.data.lookupToken });
     expect(res.status).toBe(200);
     expect(res.body.data.providerOrderId).toBe('ord_0000TestOrder1');
@@ -130,9 +155,14 @@ describe('booking routes', () => {
 
   it('POST /api/bookings/lookup rejects malformed tokens with 400', async () => {
     const { app } = build();
-    expect((await request(app).post('/api/bookings/lookup').send({ token: 'short' })).status).toBe(
-      400,
-    );
+    expect(
+      (
+        await request(app)
+          .post('/api/bookings/lookup')
+          .set('Cookie', await cookieFor(app))
+          .send({ token: 'short' })
+      ).status,
+    ).toBe(400);
   });
 });
 

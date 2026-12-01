@@ -185,3 +185,21 @@ export interface HealthInfo {
   database: string;
   provider: { name: string; mode: 'test' | 'live'; configured: boolean; bookingsEnabled: boolean };
 }
+
+export interface AuthUser {
+  id: string;
+  email: string | null;
+  emailVerified: boolean;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
+export interface CurrentUser {
+  user: AuthUser;
+  session: { provider: string | null; createdAt: string; expiresAt: string };
+}
+
+export interface AuthProviders {
+  enabled: boolean;
+  providers: { id: string; name: string }[];
+}

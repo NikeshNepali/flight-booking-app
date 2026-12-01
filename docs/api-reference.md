@@ -38,6 +38,23 @@ Request bodies are limited to 100 KB. Unknown routes return `404 NOT_FOUND`.
 | Flight search and "load more" | 20 / min |
 | `POST /bookings` | 10 / 15 min |
 | `POST /bookings/lookup` | 30 / 15 min |
+| Sign-in (`/auth/login`, `/auth/callback`) | 30 / 15 min |
+
+## Authentication
+
+Booking endpoints use the **session cookie** set by OAuth sign-in (see [Authentication](authentication.md)). Browsers
+send it automatically; API clients must send the `Cookie` header and the requests must be same-origin.
+
+| Method | Path | Access | Result |
+|---|---|---|---|
+| GET | `/auth/providers` | public | `{ enabled, providers: [{ id, name }] }` |
+| GET | `/auth/login/:provider?returnTo=/path` | public | `302` to GitHub/Google |
+| GET | `/auth/callback/:provider` | public | `302` back into the app with a session cookie, or to `/login?error=…` |
+| GET | `/auth/me` | signed in | `{ user: { id, email, emailVerified, name, avatarUrl }, session: { provider, createdAt, expiresAt } }` |
+| POST | `/auth/logout` | same-origin | `{ signedOut: true }` |
+
+Errors: `401 AUTH_REQUIRED` (no valid session), `403 CSRF_REJECTED` (cross-site request),
+`503 CONFIG_ERROR` (sign-in not configured).
 
 Exceeding a limit returns `429 RATE_LIMITED` with standard `RateLimit` headers.
 
@@ -161,7 +178,8 @@ A condition of `null` means the airline did not say — the app never guesses.
 
 ## `POST /bookings`
 
-Creates a real Duffel order (test mode by default). Idempotent per `idempotencyKey`.
+**Requires sign-in** (session cookie) and a same-origin request. Creates a real Duffel order (test mode by default)
+for the signed-in user. Idempotent per `idempotencyKey`.
 
 ```json
 {
@@ -196,6 +214,8 @@ Responses:
 |---|---|
 | `201` | Order created and confirmed by Duffel |
 | `202` | Outcome not known yet (timeout). Booking is `pending`; do not book again |
+| `401 AUTH_REQUIRED` | Not signed in, or the session expired |
+| `403 CSRF_REJECTED` | Request came from another site |
 | `403 BOOKINGS_DISABLED` | Live mode without the explicit switch |
 | `409 PRICE_CHANGED` | `details: { totalAmount, totalCurrency }` — confirm the new price and retry with a new key |
 | `410 OFFER_EXPIRED` | Search again |
@@ -224,13 +244,22 @@ Success body (`BookingView`):
 }
 ```
 
+## `GET /bookings/mine`
+
+**Requires sign-in.** The signed-in user's bookings, newest first (up to 100), as `BookingView` objects without
+`lookupToken`. `Cache-Control: no-store`.
+
 ## `POST /bookings/lookup`
+
+**Requires sign-in** and a same-origin request. Finds a booking by its private code, but only if it belongs to the
+signed-in user (bookings made before sign-in existed, with no owner, can be opened by any signed-in user).
 
 ```json
 { "token": "7t_dpyNd-XErLdWjS9lbAtkaPseeWCbydnd1HqXgE94" }
 ```
 
-Returns a `BookingView` (without `lookupToken`). Unknown token → `404 NOT_FOUND`. Responses are `Cache-Control: no-store`.
+Returns a `BookingView` (without `lookupToken`). Unknown token, or a booking of another user → `404 NOT_FOUND` (the
+same answer, so codes can't be probed). Not signed in → `401 AUTH_REQUIRED`. Responses are `Cache-Control: no-store`.
 It is a `POST` so the token never appears in URLs or access logs.
 
 ## `POST /webhooks/duffel`
@@ -262,4 +291,6 @@ See [Duffel integration](duffel-integration.md#webhooks).
 | `BOOKING_IN_PROGRESS` | 409 | Identical request is being processed |
 | `BOOKINGS_DISABLED` | 403 | Live bookings not enabled |
 | `INVALID_SIGNATURE` | 401 | Webhook signature check failed |
+| `AUTH_REQUIRED` | 401 | Sign-in needed, or the session expired |
+| `CSRF_REJECTED` | 403 | Cookie-authenticated request from another site |
 | `INTERNAL_ERROR` | 500 | Unexpected server error |
