@@ -60,7 +60,9 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-Set `DUFFEL_ACCESS_TOKEN` in `backend/.env`. Start PostgreSQL and create the tables:
+Set `DUFFEL_ACCESS_TOKEN` in `backend/.env`. To be able to **book**, also set `SESSION_SECRET` and at least one OAuth
+provider (GitHub or Google) — see [Authentication → Setup](authentication.md#setup). Start PostgreSQL and create the
+tables:
 
 ```bash
 npm run db:up

@@ -22,6 +22,7 @@ needed.
 - Flight details with full itinerary, fare conditions and live re-pricing before checkout
 - Passenger forms that ask for passports only when the airline requires them
 - Idempotent booking (no double orders), clear pending / confirmed / ticketed / failed states
+- Sign in with GitHub or Google to book (OAuth 2.0 + PKCE); server-side sessions with HMAC-signed cookies, hashed ids and AES-256-GCM-encrypted session data; "My bookings"
 - Secure booking lookup with hashed private codes; signed Duffel webhooks
 - Docker setup (database + API + web app) and a one-click Render Blueprint
 
@@ -59,7 +60,8 @@ Everything is in [`docs/`](docs/README.md):
 | [Database](docs/database.md) | [Duffel integration](docs/duffel-integration.md) |
 | [Frontend](docs/frontend.md) | [Configuration](docs/configuration.md) |
 | [Docker](docs/docker.md) | [Deploying to Render](docs/deployment-render.md) |
-| [Security & privacy](docs/security.md) | [Testing](docs/testing.md) |
+| [Authentication](docs/authentication.md) | [Security & privacy](docs/security.md) |
+| [Pull request checks](docs/pr-checks.md) | [Testing](docs/testing.md) |
 | [Contributing](docs/contributing.md) | [Troubleshooting](docs/troubleshooting.md) |
 
 ## Important

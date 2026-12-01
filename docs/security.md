@@ -10,6 +10,21 @@
 - Every pull request and push to `main` is scanned for leaked secrets with gitleaks, and a finding blocks merging
   (see [Pull request checks](pr-checks.md)).
 
+## Sign-in and sessions
+
+- OAuth 2.0 authorization code flow with **PKCE (S256)** and a random **state** checked in constant time; state and
+  verifier travel in a 10-minute **AES-256-GCM-encrypted**, HttpOnly cookie; return paths are restricted to same-site
+  paths.
+- Session ids are 256-bit random values. Cookies carry an **HMAC-SHA256** signature; the database stores only
+  **SHA-256** hashes of ids; session metadata is **AES-256-GCM-encrypted** and bound to its row. Keys are derived per
+  purpose from `SESSION_SECRET` with **HKDF**.
+- Cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` + `__Host-` over HTTPS. Sessions have an absolute lifetime and an
+  idle timeout; sign-in always issues a new session (no fixation); sign-out deletes it on the server.
+- Booking and logout reject cookie-authenticated requests from other sites (`Origin`/`Referer` check) — CSRF protection.
+- Accounts are linked by provider account id, never by email; provider access tokens are not stored.
+
+Details: [Authentication](authentication.md).
+
 ## Input validation
 
 - Every request is validated with Zod on the server; the frontend repeats the same rules for instant feedback.

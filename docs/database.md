@@ -94,6 +94,18 @@ Constraints and indexes:
 
 Foreign key `booking_id → bookings.id ON DELETE CASCADE`, indexed. `provider_passenger_id` links to Duffel's passenger.
 
+### `users`, `user_identities`, `sessions`
+
+Sign-in tables (see [Authentication](authentication.md)):
+
+| Table | Notes |
+|---|---|
+| `users` | id, email, email_verified, name, avatar_url |
+| `user_identities` | `(provider, provider_user_id)` **unique**; `user_id → users ON DELETE CASCADE` |
+| `sessions` | `id_hash` = SHA-256 of the session id (primary key, `CHAR(64)`); `context` = AES-256-GCM ciphertext; `created_at`, `last_seen_at`, `expires_at` (indexed); `user_id → users ON DELETE CASCADE` |
+
+`bookings.user_id` links a booking to the user who made it (`ON DELETE SET NULL`, indexed).
+
 ### `booking_events`
 
 One row per processed Duffel webhook event. `provider_event_id` is **unique**, which de-duplicates retried deliveries.

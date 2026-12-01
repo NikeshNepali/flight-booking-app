@@ -12,6 +12,18 @@
 | "Date of birth gives age X…" | Child/infant ages chosen at search must match birth dates on the departure date — search again |
 | "This offer has expired" | Offers expire (often within 30 minutes); search again |
 
+## Sign-in
+
+| Symptom | Fix |
+|---|---|
+| Login page says sign-in isn't available | Set `SESSION_SECRET` (32+ characters) and at least one provider's client id and secret, then restart |
+| GitHub: "The redirect_uri is not associated with this application" | The OAuth app's callback URL must be exactly `APP_URL/api/auth/callback/github` |
+| Google: `redirect_uri_mismatch` | Add `APP_URL/api/auth/callback/google` to the client's authorized redirect URIs |
+| Back on the login page with "expired" | The sign-in took over 10 minutes, cookies are blocked, or `APP_URL` doesn't match the address in the browser |
+| Signed in but immediately signed out (local) | Use `VITE_API_BASE_URL=/api` so the cookie is same-origin; check `APP_URL` matches the browser address |
+| Everyone was signed out | `SESSION_SECRET` changed, or sessions expired (`SESSION_TTL_HOURS`, `SESSION_IDLE_HOURS`) |
+| `403 CSRF_REJECTED` | The request came from an origin not in `FRONTEND_URL`/`APP_URL` |
+
 ## Database
 
 | Symptom | Fix |

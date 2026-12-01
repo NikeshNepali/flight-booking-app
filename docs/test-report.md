@@ -1,25 +1,25 @@
 # Test report
 
-Generated on **2026-11-30** with Node.js 24.16.0, Vitest 5.1.0 and V8 coverage, against PostgreSQL 17 (Docker).
+Generated on **2026-12-01** with Node.js 24.16.0, Vitest 5.1.0 and V8 coverage, against PostgreSQL 17 (Docker).
 How to run the tests yourself: [Testing](testing.md).
 
 ## Summary
 
 | Suite | Test files | Tests | Result |
 |---|---|---|---|
-| Backend unit | 12 | 134 | ✅ all passed |
-| Backend integration (PostgreSQL) | 3 | 23 | ✅ all passed |
+| Backend unit | 16 | 203 | ✅ all passed |
+| Backend integration (PostgreSQL) | 4 | 34 | ✅ all passed |
 | Frontend unit | 5 | 48 | ✅ all passed |
 | Frontend components | 1 | 21 | ✅ all passed |
-| Frontend page integration | 2 | 35 | ✅ all passed |
-| **Total** | **23** | **261** | ✅ **261 passed, 0 failed** |
+| Frontend page integration | 3 | 57 | ✅ all passed |
+| **Total** | **29** | **363** | ✅ **363 passed, 0 failed** |
 
 ## Coverage
 
 | App | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|
-| Backend (unit + integration) | 97.35% (552/567) | 84.66% (381/450) | 98.00% (147/150) | 97.74% (520/532) |
-| Frontend | 92.63% (944/1019) | 84.53% (842/996) | 84.44% (228/270) | 94.18% (843/895) |
+| Backend (unit + integration) | 97.01% (844/870) | 85.95% (551/641) | 96.39% (214/222) | 97.62% (780/799) |
+| Frontend | 92.28% (1052/1140) | 84.60% (945/1117) | 84.64% (259/306) | 93.53% (940/1005) |
 
 Both apps meet the minimum thresholds set in their `vitest.config.ts` (see [Testing → Coverage](testing.md#coverage)).
 
@@ -28,9 +28,10 @@ Both apps meet the minimum thresholds set in their `vitest.config.ts` (see [Test
 | File | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|
 | `src/app.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
-| `src/config/env.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/config/env.ts` | 100.0% | 95.0% | 100.0% | 100.0% |
 | `src/db/index.ts` | 75.0% | 50.0% | 0.0% | 75.0% |
-| `src/db/schema/bookings.ts` | 84.6% | 100.0% | 66.7% | 84.6% |
+| `src/db/schema/auth.ts` | 75.0% | 100.0% | 60.0% | 75.0% |
+| `src/db/schema/bookings.ts` | 78.6% | 100.0% | 57.1% | 78.6% |
 | `src/db/schema/index.ts` | 0.0% | 0.0% | 0.0% | 0.0% |
 | `src/integrations/duffel/duffel.client.ts` | 100.0% | 95.8% | 100.0% | 100.0% |
 | `src/integrations/duffel/duffel.mappers.ts` | 100.0% | 67.6% | 100.0% | 100.0% |
@@ -39,11 +40,19 @@ Both apps meet the minimum thresholds set in their `vitest.config.ts` (see [Test
 | `src/middleware/errorHandler.ts` | 100.0% | 83.3% | 100.0% | 100.0% |
 | `src/middleware/rateLimit.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/middleware/requireProvider.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
-| `src/modules/bookings/bookings.controller.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/modules/auth/auth.middleware.ts` | 96.9% | 100.0% | 100.0% | 96.0% |
+| `src/modules/auth/auth.module.ts` | 100.0% | 66.7% | 100.0% | 100.0% |
+| `src/modules/auth/auth.repository.ts` | 100.0% | 83.3% | 100.0% | 100.0% |
+| `src/modules/auth/auth.routes.ts` | 96.4% | 84.8% | 100.0% | 95.9% |
+| `src/modules/auth/auth.types.ts` | 0.0% | 0.0% | 0.0% | 0.0% |
+| `src/modules/auth/oauth.providers.ts` | 96.2% | 76.2% | 87.5% | 100.0% |
+| `src/modules/auth/oauth.service.ts` | 97.7% | 97.1% | 90.0% | 100.0% |
+| `src/modules/auth/session.service.ts` | 98.0% | 100.0% | 100.0% | 97.7% |
+| `src/modules/bookings/bookings.controller.ts` | 100.0% | 50.0% | 100.0% | 100.0% |
 | `src/modules/bookings/bookings.passengers.ts` | 100.0% | 95.0% | 100.0% | 100.0% |
-| `src/modules/bookings/bookings.repository.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/modules/bookings/bookings.repository.ts` | 100.0% | 87.5% | 100.0% | 100.0% |
 | `src/modules/bookings/bookings.routes.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
-| `src/modules/bookings/bookings.service.ts` | 94.6% | 82.5% | 100.0% | 95.8% |
+| `src/modules/bookings/bookings.service.ts` | 94.8% | 83.3% | 100.0% | 95.9% |
 | `src/modules/bookings/bookings.validation.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/modules/flights/flights.controller.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/modules/flights/flights.routes.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
@@ -53,13 +62,13 @@ Both apps meet the minimum thresholds set in their `vitest.config.ts` (see [Test
 | `src/modules/webhooks/webhooks.service.ts` | 84.8% | 86.8% | 100.0% | 90.0% |
 | `src/modules/webhooks/webhookSignature.ts` | 92.8% | 87.5% | 100.0% | 91.7% |
 | `src/utils/AppError.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/utils/cookies.ts` | 84.6% | 75.0% | 100.0% | 100.0% |
 | `src/utils/crypto.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/utils/dates.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/utils/duration.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/utils/http.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/utils/logger.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
-| **All files** | **97.3%** | **84.7%** | **98.0%** | **97.7%** |
-
+| **All files** | **97.0%** | **86.0%** | **96.4%** | **97.6%** |
 Notes:
 - `src/integrations/duffel/index.ts` only creates the real Duffel client from environment variables; tests use fakes so
   no network calls are made.
@@ -78,7 +87,7 @@ Notes:
 | `src/components/booking/PassengerFields.vue` | 89.7% | 91.4% | 72.7% | 88.5% |
 | `src/components/common/AirlineLogo.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/components/common/AirportAutocomplete.vue` | 83.3% | 82.1% | 73.3% | 84.8% |
-| `src/components/common/AppHeader.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/components/common/AppHeader.vue` | 100.0% | 79.2% | 100.0% | 100.0% |
 | `src/components/common/EmptyState.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/components/common/ErrorState.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/components/common/PassengerSelector.vue` | 78.9% | 73.2% | 77.3% | 82.6% |
@@ -92,11 +101,14 @@ Notes:
 | `src/components/flights/SliceSummary.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/components/flights/SliceTimeline.vue` | 100.0% | 75.0% | 100.0% | 100.0% |
 | `src/composables/useAirportSearch.ts` | 95.7% | 66.7% | 100.0% | 100.0% |
+| `src/composables/useAuth.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/composables/useBookingDraft.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/composables/useLastBooking.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/router/guards.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/router/index.ts` | 100.0% | 75.0% | 100.0% | 100.0% |
 | `src/services/api.ts` | 100.0% | 92.8% | 100.0% | 100.0% |
-| `src/services/bookings.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/services/auth.ts` | 0.0% | 0.0% | 0.0% | 0.0% |
+| `src/services/bookings.ts` | 71.4% | 100.0% | 75.0% | 71.4% |
 | `src/services/flights.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/utils/dates.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/utils/format.ts` | 100.0% | 98.1% | 100.0% | 100.0% |
@@ -105,14 +117,15 @@ Notes:
 | `src/utils/searchQuery.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/views/BookingConfirmationView.vue` | 84.0% | 81.8% | 66.7% | 87.0% |
 | `src/views/BookingLookupView.vue` | 100.0% | 95.2% | 100.0% | 100.0% |
-| `src/views/CheckoutView.vue` | 87.6% | 78.7% | 69.6% | 89.9% |
+| `src/views/CheckoutView.vue` | 87.8% | 79.5% | 70.8% | 90.1% |
 | `src/views/FlightDetailsView.vue` | 85.4% | 61.7% | 72.7% | 92.8% |
 | `src/views/HomeView.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/views/LoginView.vue` | 100.0% | 97.4% | 100.0% | 100.0% |
+| `src/views/MyBookingsView.vue` | 100.0% | 89.1% | 100.0% | 100.0% |
 | `src/views/NotFoundView.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
-| `src/views/PassengerDetailsView.vue` | 83.3% | 80.4% | 55.5% | 87.5% |
+| `src/views/PassengerDetailsView.vue` | 85.0% | 82.0% | 60.0% | 88.6% |
 | `src/views/SearchResultsView.vue` | 87.2% | 73.6% | 75.0% | 91.1% |
-| **All files** | **92.6%** | **84.5%** | **84.4%** | **94.2%** |
-
+| **All files** | **92.3%** | **84.6%** | **84.6%** | **93.5%** |
 Notes:
 - Lower function coverage in `AirportAutocomplete.vue`, `PassengerSelector.vue` and `PassengerFields.vue` comes from
   small inline event handlers (mouse hover, outside clicks) that are not exercised individually.
@@ -122,6 +135,7 @@ Notes:
 
 - Migrations create the expected tables, enums, constraints and indexes.
 - A booking is stored as `confirmed` only with a Duffel order id — the database rejects anything else.
+- Sessions are stored as SHA-256 hashes with encrypted context; expired sessions and logouts remove the row; bookings are linked to the signed-in user and listed per user.
 - Only the SHA-256 hash of a lookup token is stored; the token itself never reaches the database.
 - Three simultaneous identical booking requests produce **one** order and one row.
 - A timed-out booking stays `pending` and is confirmed later by a signed `order.created` webhook; duplicate deliveries are ignored.

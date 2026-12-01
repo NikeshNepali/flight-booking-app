@@ -19,12 +19,18 @@ configuration stops the server with a clear message.
 | `FRONTEND_URL` | `http://localhost:5173` | Allowed browser origin(s) for CORS, comma-separated |
 | `FRONTEND_DIST` | empty | Folder of the built web app; when set, the API also serves it (set in the all-in-one image) |
 | `RENDER_EXTERNAL_URL` | set by Render | Added to the allowed origins automatically |
+| `APP_URL` | Render URL, else first `FRONTEND_URL` | Public URL of the app; OAuth callbacks are `APP_URL/api/auth/callback/<provider>`. Cookies are `Secure` when it is `https://` |
+| `SESSION_SECRET` | empty | Master secret (32+ characters) for signing and encrypting sessions. Empty = sign-in and booking disabled. Generate: `openssl rand -base64 48` |
+| `SESSION_TTL_HOURS` | `168` | Absolute session lifetime |
+| `SESSION_IDLE_HOURS` | `72` | Sessions unused for this long expire |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | empty | GitHub OAuth app; both set = "Continue with GitHub" is offered |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | empty | Google OAuth client; both set = "Continue with Google" is offered |
 
 ## Frontend (`frontend/.env`)
 
 | Variable | Default | Description |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://localhost:5000/api` | Where the browser sends API calls. Docker images build with `/api` |
+| `VITE_API_BASE_URL` | `/api` | Where the browser sends API calls. `/api` uses the Vite dev proxy (same origin, needed for the session cookie); Docker images build with `/api` |
 
 `VITE_*` values are compiled into the public JavaScript bundle. Don't put secrets in them.
 

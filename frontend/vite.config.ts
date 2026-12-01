@@ -8,5 +8,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { port: 5173 },
+  server: {
+    port: 5173,
+    // Same-origin API in development: /api is forwarded to the backend, so the session cookie
+    // and OAuth callbacks work exactly as in production.
+    proxy: { '/api': 'http://localhost:5000' },
+  },
 });

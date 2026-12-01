@@ -14,7 +14,13 @@ styled with Tailwind CSS 4.
 | `/book/:offerId/checkout` | `CheckoutView` | Final review, latest price, book |
 | `/booking/confirmation` | `BookingConfirmationView` | Result and private booking code |
 | `/booking/lookup` | `BookingLookupView` | Find a booking by code (also reads `#code=` links) |
+| `/login?returnTo=…` | `LoginView` | Sign in with GitHub or Google |
+| `/account/bookings` | `MyBookingsView` | The signed-in user's bookings (requires sign-in) |
 | anything else | `NotFoundView` | 404 page |
+
+Pages with `meta.requiresAuth` (passengers, checkout, My bookings) are guarded by `router/guards.ts`: signed-out
+visitors go to `/login?returnTo=…`. `useAuth` holds the current user (loaded from `/api/auth/me`; the session cookie
+itself is HttpOnly and never visible to JavaScript). See [Authentication](authentication.md).
 
 Pages other than Home are lazy-loaded.
 
