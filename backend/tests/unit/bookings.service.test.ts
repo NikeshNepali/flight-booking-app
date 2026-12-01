@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { mapOffer, mapOrder } from '../src/integrations/duffel/duffel.mappers.js';
-import { createBookingsService } from '../src/modules/bookings/bookings.service.js';
-import { AppError, ErrorCodes } from '../src/utils/AppError.js';
-import { hashToken } from '../src/utils/crypto.js';
-import { makeDuffelOffer, makeDuffelOrder } from './fixtures/duffelOffer.js';
-import { bookingInput, createFakeProvider, createMemoryRepository } from './helpers.js';
+import { mapOffer, mapOrder } from '../../src/integrations/duffel/duffel.mappers.js';
+import { createBookingsService } from '../../src/modules/bookings/bookings.service.js';
+import { AppError, ErrorCodes } from '../../src/utils/AppError.js';
+import { hashToken } from '../../src/utils/crypto.js';
+import { makeDuffelOffer, makeDuffelOrder } from '../fixtures/duffelOffer.js';
+import { bookingInput, createFakeProvider, createMemoryRepository } from '../helpers.js';
 
 function setup(providerOverrides = {}, bookingsAllowed = true) {
   const repository = createMemoryRepository();
@@ -199,5 +199,75 @@ describe('syncOrder', () => {
     await service.createBooking(bookingInput());
     await service.syncOrder('ord_0000TestOrder1');
     expect(repository.bookings[0]!.status).toBe('cancelled');
+  });
+});
+
+describe('lookup refresh', () => {
+  async function bookedTwoMinutesAgo(providerOverrides = {}) {
+    const ctx = setup(providerOverrides);
+    const { booking } = await ctx.service.createBooking(bookingInput());
+    ctx.repository.bookings[0]!.updatedAt = new Date(Date.now() - 120_000);
+    ctx.calls.getOrder = 0;
+    return { ...ctx, token: booking.lookupToken! };
+  }
+
+  it('fetches the latest order from the provider when the stored copy is older than a minute', async () => {
+    const { service, calls, token } = await bookedTwoMinutesAgo({
+      getOrder: async () => {
+        calls.getOrder += 1;
+        return mapOrder(
+          makeDuffelOrder({
+            documents: [
+              {
+                type: 'electronic_ticket',
+                unique_identifier: '1252212250',
+                passenger_ids: ['pas_adult1'],
+              },
+            ],
+          }),
+        );
+      },
+    });
+    const view = await service.lookup(token);
+    expect(calls.getOrder).toBe(1);
+    expect(view.ticketingStatus).toBe('issued');
+  });
+
+  it('does not call the provider again within a minute', async () => {
+    const { service, calls, repository, token } = await bookedTwoMinutesAgo();
+    repository.bookings[0]!.updatedAt = new Date();
+    await service.lookup(token);
+    expect(calls.getOrder).toBe(0);
+  });
+
+  it('falls back to the stored booking if the provider is unavailable', async () => {
+    const { service, token } = await bookedTwoMinutesAgo({
+      getOrder: async () => {
+        throw new AppError(502, ErrorCodes.PROVIDER_UNAVAILABLE, 'down');
+      },
+    });
+    await expect(service.lookup(token)).resolves.toMatchObject({
+      status: 'confirmed',
+      bookingReference: 'RZPNX8',
+    });
+  });
+
+  it('rejects a replay of an attempt that failed, and a key reused for another offer', async () => {
+    const failing = setup({
+      createOrder: async () => {
+        throw new AppError(422, ErrorCodes.VALIDATION_ERROR, 'Phone rejected');
+      },
+    });
+    const input = bookingInput();
+    await expectAppError(failing.service.createBooking(input), ErrorCodes.VALIDATION_ERROR);
+    await expectAppError(failing.service.createBooking(input), ErrorCodes.BOOKING_FAILED);
+
+    const ok = setup();
+    const again = bookingInput();
+    await ok.service.createBooking(again);
+    await expectAppError(
+      ok.service.createBooking({ ...again, offerId: 'off_other' }),
+      ErrorCodes.VALIDATION_ERROR,
+    );
   });
 });

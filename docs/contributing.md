@@ -24,6 +24,7 @@ Work happens on short-lived branches named
 | `docs/` | Documentation only | `docs/project-documentation` |
 | `chore/` | Tooling, dependencies, config | `chore/update-dependencies` |
 | `refactor/` | Code changes without behaviour change | `refactor/booking-service` |
+| `test/` | Adding or changing tests only | `test/unit-integration-coverage` |
 
 ## Commit messages
 

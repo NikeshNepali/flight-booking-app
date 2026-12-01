@@ -1,11 +1,11 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
-import { createBookingsService } from '../src/modules/bookings/bookings.service.js';
-import { createFlightsService } from '../src/modules/flights/flights.service.js';
-import { createWebhooksService } from '../src/modules/webhooks/webhooks.service.js';
-import { addDays, todayUtc } from '../src/utils/dates.js';
-import { createFakeProvider, createMemoryRepository } from './helpers.js';
+import { createApp } from '../../src/app.js';
+import { createBookingsService } from '../../src/modules/bookings/bookings.service.js';
+import { createFlightsService } from '../../src/modules/flights/flights.service.js';
+import { createWebhooksService } from '../../src/modules/webhooks/webhooks.service.js';
+import { addDays, todayUtc } from '../../src/utils/dates.js';
+import { createFakeProvider, createMemoryRepository } from '../helpers.js';
 
 function buildApp() {
   const repository = createMemoryRepository();

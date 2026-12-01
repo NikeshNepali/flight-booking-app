@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dedupeOffers, mapOffer, mapOrder } from '../src/integrations/duffel/duffel.mappers.js';
-import { isoDurationToMinutes } from '../src/utils/duration.js';
-import { makeDuffelOffer, makeDuffelOrder } from './fixtures/duffelOffer.js';
+import { dedupeOffers, mapOffer, mapOrder } from '../../src/integrations/duffel/duffel.mappers.js';
+import { isoDurationToMinutes } from '../../src/utils/duration.js';
+import { makeDuffelOffer, makeDuffelOrder } from '../fixtures/duffelOffer.js';
 
 describe('isoDurationToMinutes', () => {
   it('parses hours/minutes and days', () => {

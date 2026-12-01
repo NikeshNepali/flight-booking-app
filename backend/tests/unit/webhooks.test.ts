@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { verifyDuffelSignature } from '../src/modules/webhooks/webhookSignature.js';
+import { verifyDuffelSignature } from '../../src/modules/webhooks/webhookSignature.js';
 import {
   createWebhooksService,
   parseDuffelEvent,
-} from '../src/modules/webhooks/webhooks.service.js';
-import { hmacSha256Hex } from '../src/utils/crypto.js';
-import { createMemoryRepository } from './helpers.js';
+} from '../../src/modules/webhooks/webhooks.service.js';
+import { hmacSha256Hex } from '../../src/utils/crypto.js';
+import { createMemoryRepository } from '../helpers.js';
 
 const SECRET = 'whsec_test';
 
