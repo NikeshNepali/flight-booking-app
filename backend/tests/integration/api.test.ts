@@ -16,7 +16,12 @@ import type { FlightProvider } from '../../src/types/provider.js';
 import { AppError, ErrorCodes } from '../../src/utils/AppError.js';
 import { hashToken, hmacSha256Hex } from '../../src/utils/crypto.js';
 import { makeDuffelOffer, makeDuffelOrder } from '../fixtures/duffelOffer.js';
-import { bookingInput, createFakeProvider } from '../helpers.js';
+import { bookingInput, createFakeProvider, createTestAuth } from '../helpers.js';
+import { createAuthRepository } from '../../src/modules/auth/auth.repository.js';
+
+/** Signs in lazily (only for tests that need it) and memoizes the Cookie header per app. */
+const sessionLogins = new WeakMap<object, () => Promise<string>>();
+const cookieFor = (app: object) => sessionLogins.get(app)!();
 
 const SECRET = 'whsec_integration';
 
@@ -24,6 +29,7 @@ function buildApp(overrides: Partial<FlightProvider> = {}) {
   const repository = createBookingsRepository(db);
   const { provider, calls } = createFakeProvider(overrides);
   const bookings = createBookingsService({ repository, provider, bookingsAllowed: true });
+  const testAuth = createTestAuth({ repository: createAuthRepository(db) });
   const app = createApp({
     flights: createFlightsService(provider),
     bookings,
@@ -33,13 +39,16 @@ function buildApp(overrides: Partial<FlightProvider> = {}) {
       repository,
       bookings,
     }),
+    auth: testAuth.auth,
     allowedOrigins: [],
     health: async () => {
       await db.execute(sql`select 1`);
       return { status: 'ok', database: 'ok' };
     },
   });
-  return { app, calls };
+  let cookie: Promise<string> | undefined;
+  sessionLogins.set(app, () => (cookie ??= testAuth.loginAs().then((login) => login.cookie)));
+  return { app, calls, testAuth };
 }
 
 async function bookingRows() {
@@ -65,7 +74,10 @@ describe('API with PostgreSQL', () => {
 
   it('books a flight, stores it, and finds it again with the lookup token', async () => {
     const { app } = buildApp();
-    const created = await request(app).post('/api/bookings').send(bookingInput());
+    const created = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
     expect(created.status).toBe(201);
 
     const [row] = await bookingRows();
@@ -107,9 +119,18 @@ describe('API with PostgreSQL', () => {
     const { app, calls } = buildApp();
     const input = bookingInput();
     const results = await Promise.all([
-      request(app).post('/api/bookings').send(input),
-      request(app).post('/api/bookings').send(input),
-      request(app).post('/api/bookings').send(input),
+      request(app)
+        .post('/api/bookings')
+        .set('Cookie', await cookieFor(app))
+        .send(input),
+      request(app)
+        .post('/api/bookings')
+        .set('Cookie', await cookieFor(app))
+        .send(input),
+      request(app)
+        .post('/api/bookings')
+        .set('Cookie', await cookieFor(app))
+        .send(input),
     ]);
 
     expect(results.every((r) => r.status === 201 || r.status === 202)).toBe(true);
@@ -121,7 +142,10 @@ describe('API with PostgreSQL', () => {
     const { app, calls } = buildApp({
       getOffer: async () => mapOffer(makeDuffelOffer({ total_amount: '499.00' })),
     });
-    const res = await request(app).post('/api/bookings').send(bookingInput());
+    const res = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
     expect(res.status).toBe(409);
     expect(res.body.error).toMatchObject({
       code: 'PRICE_CHANGED',
@@ -137,7 +161,10 @@ describe('API with PostgreSQL', () => {
         throw new AppError(402, ErrorCodes.PAYMENT_FAILED, 'Insufficient balance');
       },
     });
-    const res = await request(app).post('/api/bookings').send(bookingInput());
+    const res = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
     expect(res.status).toBe(402);
     const [row] = await bookingRows();
     expect(row).toMatchObject({
@@ -159,7 +186,10 @@ describe('API with PostgreSQL', () => {
       getOrder: async () => mapOrder(makeDuffelOrder({ metadata: { booking_id: bookingId } })),
     });
 
-    const created = await request(app).post('/api/bookings').send(bookingInput());
+    const created = await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
     expect(created.status).toBe(202);
     let [row] = await bookingRows();
     expect(row).toMatchObject({ status: 'pending', failure_code: 'OUTCOME_UNKNOWN' });
@@ -209,7 +239,10 @@ describe('API with PostgreSQL', () => {
           }),
         ),
     });
-    await request(app).post('/api/bookings').send(bookingInput());
+    await request(app)
+      .post('/api/bookings')
+      .set('Cookie', await cookieFor(app))
+      .send(bookingInput());
 
     await signedWebhook(app, {
       id: 'wev_upd_1',

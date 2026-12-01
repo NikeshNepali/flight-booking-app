@@ -6,11 +6,18 @@ async function rows<T>(sql: string, params: unknown[] = []) {
 }
 
 describe('database schema (after migrations)', () => {
-  it('creates the three tables', async () => {
+  it('creates the booking and auth tables', async () => {
     const tables = await rows<{ table_name: string }>(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`,
     );
-    expect(tables.map((t) => t.table_name)).toEqual(['booking_events', 'bookings', 'passengers']);
+    expect(tables.map((t) => t.table_name)).toEqual([
+      'booking_events',
+      'bookings',
+      'passengers',
+      'sessions',
+      'user_identities',
+      'users',
+    ]);
   });
 
   it('defines the status enums', async () => {
@@ -69,5 +76,29 @@ describe('database schema (after migrations)', () => {
         WHERE table_name = 'bookings' AND column_name = 'total_amount'`,
     );
     expect(column).toEqual({ data_type: 'numeric', numeric_precision: 12, numeric_scale: 2 });
+  });
+
+  it('links identities to users uniquely per provider account and cascades deletes', async () => {
+    const constraints = await rows<{ conname: string; contype: string; confdeltype: string }>(
+      `SELECT conname, contype, confdeltype FROM pg_constraint
+        WHERE conrelid IN ('user_identities'::regclass, 'sessions'::regclass, 'bookings'::regclass)
+          AND contype IN ('u', 'f') ORDER BY conname`,
+    );
+    expect(constraints).toEqual(
+      expect.arrayContaining([
+        { conname: 'user_identities_provider_user_unique', contype: 'u', confdeltype: ' ' },
+        { conname: 'user_identities_user_id_users_id_fk', contype: 'f', confdeltype: 'c' },
+        { conname: 'sessions_user_id_users_id_fk', contype: 'f', confdeltype: 'c' },
+        { conname: 'bookings_user_id_users_id_fk', contype: 'f', confdeltype: 'n' },
+      ]),
+    );
+  });
+
+  it('stores only a fixed-length hash as the session primary key', async () => {
+    const [column] = await rows<{ data_type: string; character_maximum_length: number }>(
+      `SELECT data_type, character_maximum_length FROM information_schema.columns
+        WHERE table_name = 'sessions' AND column_name = 'id_hash'`,
+    );
+    expect(column).toEqual({ data_type: 'character', character_maximum_length: 64 });
   });
 });

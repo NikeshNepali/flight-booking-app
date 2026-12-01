@@ -5,6 +5,10 @@ import type {
   BookingsRepository,
   BookingWithPassengers,
 } from '../src/modules/bookings/bookings.repository.js';
+import type { AuthRepository, StoredSession } from '../src/modules/auth/auth.repository.js';
+import { createAuthModule } from '../src/modules/auth/auth.module.js';
+import type { AuthUser, OAuthProfile } from '../src/modules/auth/auth.types.js';
+import type { OAuthProviderConfig } from '../src/modules/auth/oauth.providers.js';
 import type { FlightProvider } from '../src/types/provider.js';
 import { makeDuffelOffer, makeDuffelOrder } from './fixtures/duffelOffer.js';
 
@@ -27,6 +31,12 @@ export function createMemoryRepository(): BookingsRepository & {
     async findById(id) {
       return withPassengers(bookings.find((b) => b.id === id));
     },
+    async findByUserId(userId) {
+      return bookings
+        .filter((b) => b.userId === userId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map((b) => withPassengers(b)!);
+    },
     async findByIdempotencyKey(key) {
       return withPassengers(bookings.find((b) => b.idempotencyKey === key));
     },
@@ -43,6 +53,7 @@ export function createMemoryRepository(): BookingsRepository & {
         id: randomUUID(),
         provider: 'duffel',
         providerOrderId: null,
+        userId: null,
         bookingReference: null,
         status: 'pending',
         paymentStatus: 'pending',
@@ -142,4 +153,127 @@ export function bookingInput(overrides: Record<string, unknown> = {}) {
     ],
     ...overrides,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Auth helpers
+// ---------------------------------------------------------------------------------------------
+
+export const TEST_SESSION_SECRET = 'test-session-secret-that-is-long-enough-123';
+export const TEST_APP_URL = 'https://app.example.com';
+
+/** In-memory AuthRepository. */
+export function createMemoryAuthRepository(): AuthRepository & {
+  users: AuthUser[];
+  identities: { provider: string; providerUserId: string; userId: string }[];
+  sessions: StoredSession[];
+} {
+  const users: AuthUser[] = [];
+  const identities: { provider: string; providerUserId: string; userId: string }[] = [];
+  const sessions: StoredSession[] = [];
+  return {
+    users,
+    identities,
+    sessions,
+    async upsertUserFromProfile(profile) {
+      const identity = identities.find(
+        (i) => i.provider === profile.provider && i.providerUserId === profile.providerUserId,
+      );
+      const details = {
+        email: profile.email,
+        emailVerified: profile.emailVerified,
+        name: profile.name,
+        avatarUrl: profile.avatarUrl,
+      };
+      if (identity) {
+        const user = users.find((u) => u.id === identity.userId)!;
+        Object.assign(user, details);
+        return { ...user };
+      }
+      const user: AuthUser = { id: randomUUID(), ...details };
+      users.push(user);
+      identities.push({
+        provider: profile.provider,
+        providerUserId: profile.providerUserId,
+        userId: user.id,
+      });
+      return { ...user };
+    },
+    async findUserById(id) {
+      const user = users.find((u) => u.id === id);
+      return user ? { ...user } : null;
+    },
+    async insertSession(session) {
+      sessions.push({ ...session });
+    },
+    async findSession(idHash) {
+      const found = sessions.find((s) => s.idHash === idHash);
+      return found ? { ...found } : null;
+    },
+    async touchSession(idHash, lastSeenAt) {
+      const found = sessions.find((s) => s.idHash === idHash);
+      if (found) found.lastSeenAt = lastSeenAt;
+    },
+    async deleteSession(idHash) {
+      const index = sessions.findIndex((s) => s.idHash === idHash);
+      if (index >= 0) sessions.splice(index, 1);
+    },
+    async deleteExpiredSessions(now, idleCutoff) {
+      const before = sessions.length;
+      for (let i = sessions.length - 1; i >= 0; i -= 1) {
+        if (sessions[i]!.expiresAt < now || sessions[i]!.lastSeenAt < idleCutoff)
+          sessions.splice(i, 1);
+      }
+      return before - sessions.length;
+    },
+  };
+}
+
+/**
+ * An auth module backed by the given repository (in-memory by default), plus loginAs(), which
+ * creates a real signed session and returns a Cookie header value for supertest.
+ */
+export function createTestAuth(
+  options: {
+    repository?: AuthRepository;
+    secret?: string;
+    providers?: OAuthProviderConfig[];
+    fetchImpl?: typeof fetch;
+    allowedOrigins?: string[];
+  } = {},
+) {
+  const repository = options.repository ?? createMemoryAuthRepository();
+  const auth = createAuthModule({
+    repository,
+    secret: options.secret ?? TEST_SESSION_SECRET,
+    appUrl: TEST_APP_URL,
+    allowedOrigins: options.allowedOrigins ?? [TEST_APP_URL],
+    cookieSecure: false,
+    ttlHours: 24,
+    idleHours: 12,
+    providers: options.providers ?? [],
+    fetchImpl: options.fetchImpl,
+  });
+
+  async function loginAs(
+    profile: Partial<OAuthProfile> = {},
+  ): Promise<{ cookie: string; user: AuthUser; value: string }> {
+    const user = await repository.upsertUserFromProfile({
+      provider: 'github',
+      providerUserId: profile.providerUserId ?? randomUUID(),
+      email: 'traveller@example.com',
+      emailVerified: true,
+      name: 'Test Traveller',
+      avatarUrl: null,
+      ...profile,
+    });
+    const value = await auth.sessions!.create(user.id, {
+      provider: 'github',
+      userAgent: 'vitest',
+      ip: '127.0.0.1',
+    });
+    return { cookie: `${auth.sessionCookie.name}=${value}`, user, value };
+  }
+
+  return { auth, repository, loginAs };
 }

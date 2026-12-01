@@ -5,7 +5,7 @@ import { createBookingsService } from '../../src/modules/bookings/bookings.servi
 import { createFlightsService } from '../../src/modules/flights/flights.service.js';
 import { createWebhooksService } from '../../src/modules/webhooks/webhooks.service.js';
 import { addDays, todayUtc } from '../../src/utils/dates.js';
-import { createFakeProvider, createMemoryRepository } from '../helpers.js';
+import { createFakeProvider, createMemoryRepository, createTestAuth } from '../helpers.js';
 
 function buildApp() {
   const repository = createMemoryRepository();
@@ -15,6 +15,7 @@ function buildApp() {
     flights: createFlightsService(provider),
     bookings,
     webhooks: createWebhooksService({ secret: 's', expectedLiveMode: false, repository, bookings }),
+    auth: createTestAuth().auth,
     allowedOrigins: ['http://localhost:5173'],
     health: async () => ({ status: 'ok' }),
   });
