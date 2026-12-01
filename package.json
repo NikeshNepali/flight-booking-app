@@ -3,10 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "description": "Flight search and booking app (Vue 3 + Express + PostgreSQL + Duffel)",
-  "workspaces": [
-    "backend",
-    "frontend"
-  ],
+  "workspaces": ["backend", "frontend"],
   "scripts": {
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
@@ -20,8 +17,11 @@
     "build": "npm run build -w backend && npm run build -w frontend",
     "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
     "lint": "npm run lint -w backend && npm run lint -w frontend",
-    "format": "prettier --write \"backend/src/**/*.ts\" \"backend/tests/**/*.ts\" \"frontend/src/**/*.{ts,vue,css}\"",
-    "test": "npm run test -w backend"
+    "format": "prettier --write \"backend/src/**/*.ts\" \"backend/tests/**/*.ts\" \"frontend/src/**/*.{ts,vue,css}\" \"frontend/tests/**/*.ts\"",
+    "test": "npm run test -w backend && npm run test -w frontend",
+    "test:integration": "npm run test:integration -w backend",
+    "test:all": "npm run test:all -w backend && npm run test -w frontend",
+    "test:coverage": "npm run test:coverage -w backend && npm run test:coverage -w frontend"
   },
   "devDependencies": {
     "prettier": "^3.10.1"
