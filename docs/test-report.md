@@ -7,19 +7,19 @@ How to run the tests yourself: [Testing](testing.md).
 
 | Suite | Test files | Tests | Result |
 |---|---|---|---|
-| Backend unit | 16 | 203 | ✅ all passed |
+| Backend unit | 16 | 206 | ✅ all passed |
 | Backend integration (PostgreSQL) | 4 | 34 | ✅ all passed |
 | Frontend unit | 5 | 48 | ✅ all passed |
 | Frontend components | 1 | 21 | ✅ all passed |
-| Frontend page integration | 3 | 57 | ✅ all passed |
-| **Total** | **29** | **363** | ✅ **363 passed, 0 failed** |
+| Frontend page integration | 3 | 61 | ✅ all passed |
+| **Total** | **29** | **370** | ✅ **370 passed, 0 failed** |
 
 ## Coverage
 
 | App | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|
-| Backend (unit + integration) | 97.01% (844/870) | 85.95% (551/641) | 96.39% (214/222) | 97.62% (780/799) |
-| Frontend | 92.28% (1052/1140) | 84.60% (945/1117) | 84.64% (259/306) | 93.53% (940/1005) |
+| Backend (unit + integration) | 97.01% (844/870) | 86.02% (554/644) | 96.39% (214/222) | 97.62% (780/799) |
+| Frontend | 92.29% (1066/1155) | 84.81% (961/1133) | 84.83% (263/310) | 93.52% (953/1019) |
 
 Both apps meet the minimum thresholds set in their `vitest.config.ts` (see [Testing → Coverage](testing.md#coverage)).
 
@@ -52,7 +52,7 @@ Both apps meet the minimum thresholds set in their `vitest.config.ts` (see [Test
 | `src/modules/bookings/bookings.passengers.ts` | 100.0% | 95.0% | 100.0% | 100.0% |
 | `src/modules/bookings/bookings.repository.ts` | 100.0% | 87.5% | 100.0% | 100.0% |
 | `src/modules/bookings/bookings.routes.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
-| `src/modules/bookings/bookings.service.ts` | 94.8% | 83.3% | 100.0% | 95.9% |
+| `src/modules/bookings/bookings.service.ts` | 94.8% | 84.0% | 100.0% | 95.9% |
 | `src/modules/bookings/bookings.validation.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/modules/flights/flights.controller.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/modules/flights/flights.routes.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
@@ -104,6 +104,7 @@ Notes:
 | `src/composables/useAuth.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/composables/useBookingDraft.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/composables/useLastBooking.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
+| `src/composables/usePendingLookupCode.ts` | 90.0% | 100.0% | 100.0% | 90.0% |
 | `src/router/guards.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/router/index.ts` | 100.0% | 75.0% | 100.0% | 100.0% |
 | `src/services/api.ts` | 100.0% | 92.8% | 100.0% | 100.0% |
@@ -116,7 +117,7 @@ Notes:
 | `src/utils/passengerValidation.ts` | 100.0% | 95.2% | 100.0% | 100.0% |
 | `src/utils/searchQuery.ts` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/views/BookingConfirmationView.vue` | 84.0% | 81.8% | 66.7% | 87.0% |
-| `src/views/BookingLookupView.vue` | 100.0% | 95.2% | 100.0% | 100.0% |
+| `src/views/BookingLookupView.vue` | 100.0% | 96.3% | 100.0% | 100.0% |
 | `src/views/CheckoutView.vue` | 87.8% | 79.5% | 70.8% | 90.1% |
 | `src/views/FlightDetailsView.vue` | 85.4% | 61.7% | 72.7% | 92.8% |
 | `src/views/HomeView.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
@@ -125,7 +126,7 @@ Notes:
 | `src/views/NotFoundView.vue` | 100.0% | 100.0% | 100.0% | 100.0% |
 | `src/views/PassengerDetailsView.vue` | 85.0% | 82.0% | 60.0% | 88.6% |
 | `src/views/SearchResultsView.vue` | 87.2% | 73.6% | 75.0% | 91.1% |
-| **All files** | **92.3%** | **84.6%** | **84.6%** | **93.5%** |
+| **All files** | **92.3%** | **84.8%** | **84.8%** | **93.5%** |
 Notes:
 - Lower function coverage in `AirportAutocomplete.vue`, `PassengerSelector.vue` and `PassengerFields.vue` comes from
   small inline event handlers (mouse hover, outside clicks) that are not exercised individually.

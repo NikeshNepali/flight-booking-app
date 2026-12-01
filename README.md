@@ -23,7 +23,7 @@ needed.
 - Passenger forms that ask for passports only when the airline requires them
 - Idempotent booking (no double orders), clear pending / confirmed / ticketed / failed states
 - Sign in with GitHub or Google to book (OAuth 2.0 + PKCE); server-side sessions with HMAC-signed cookies, hashed ids and AES-256-GCM-encrypted session data; "My bookings"
-- Secure booking lookup with hashed private codes; signed Duffel webhooks
+- Find my booking: signed-in users open their own bookings with a hashed private code; signed Duffel webhooks
 - Docker setup (database + API + web app) and a one-click Render Blueprint
 
 ## Quick start (Docker)

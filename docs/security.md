@@ -55,6 +55,9 @@ Details: [Authentication](authentication.md).
 - Bookings can't be retrieved by id, email or name, so they can't be guessed or enumerated.
 - Lookup is a `POST` with the token in the body and `Cache-Control: no-store`, so the token stays out of URLs, logs and
   caches. Private links use a URL fragment (`#code=…`), which browsers never send to servers.
+- Lookups require a signed-in session **and** the code, and only return the user's own bookings; another user's booking
+  answers like an unknown code. A leaked code alone is not enough.
+- Private links opened while signed out keep the code in the browser tab during sign-in, never in sign-in URLs.
 - Lookups are rate limited.
 
 ## Payments and duplicate bookings

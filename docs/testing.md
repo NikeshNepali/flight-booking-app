@@ -1,6 +1,6 @@
 # Testing
 
-The project has **363 automated tests** across the backend and frontend, in three layers:
+The project has **370 automated tests** across the backend and frontend, in three layers:
 
 | Layer | Where | Needs | What it checks |
 |---|---|---|---|

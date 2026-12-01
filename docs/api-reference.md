@@ -251,13 +251,15 @@ Success body (`BookingView`):
 
 ## `POST /bookings/lookup`
 
-Public: the booking code is the credential, so guests can retrieve bookings without signing in.
+**Requires sign-in** and a same-origin request. Finds a booking by its private code, but only if it belongs to the
+signed-in user (bookings made before sign-in existed, with no owner, can be opened by any signed-in user).
 
 ```json
 { "token": "7t_dpyNd-XErLdWjS9lbAtkaPseeWCbydnd1HqXgE94" }
 ```
 
-Returns a `BookingView` (without `lookupToken`). Unknown token → `404 NOT_FOUND`. Responses are `Cache-Control: no-store`.
+Returns a `BookingView` (without `lookupToken`). Unknown token, or a booking of another user → `404 NOT_FOUND` (the
+same answer, so codes can't be probed). Not signed in → `401 AUTH_REQUIRED`. Responses are `Cache-Control: no-store`.
 It is a `POST` so the token never appears in URLs or access logs.
 
 ## `POST /webhooks/duffel`

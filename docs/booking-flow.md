@@ -106,7 +106,8 @@ code** with copy buttons for the code and a private link (`/booking/lookup#code=
 
 ### 7. Lookup
 
-`POST /api/bookings/lookup { token }` hashes the token and finds the booking. If the booking has a Duffel order and
+**Find my booking** requires sign-in. `POST /api/bookings/lookup { token }` hashes the token and finds the booking,
+only if it belongs to the signed-in user (another user's booking answers `404`, like an unknown code). If the booking has a Duffel order and
 was last updated more than a minute ago, the latest order is fetched from Duffel so cancellations and newly issued
 tickets show up.
 

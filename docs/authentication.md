@@ -1,7 +1,7 @@
 # Authentication: OAuth sign-in and sessions
 
-Booking a flight requires signing in with **GitHub** or **Google**. Search, flight details and booking lookup by code
-stay public. Signed-in users can also see all their bookings under **My bookings**.
+Booking a flight and finding a booking require signing in with **GitHub** or **Google**. Search and flight details stay
+public. Signed-in users can also see all their bookings under **My bookings**.
 
 ## How it works
 
@@ -60,13 +60,16 @@ sequenceDiagram
 
 ### Protected endpoints and CSRF
 
+Finding a booking needs **both** a session and the booking's private code. A booking that belongs to another account
+answers exactly like an unknown code (`404`), so a leaked code alone doesn't expose a booking.
+
 | Endpoint | Access |
 |---|---|
 | `POST /api/bookings` | Signed in, and same-origin |
 | `GET /api/bookings/mine` | Signed in (returns only your bookings) |
 | `GET /api/auth/me` | Signed in |
 | `POST /api/auth/logout` | Same-origin |
-| `POST /api/bookings/lookup` | Public: the 256-bit booking code is the credential |
+| `POST /api/bookings/lookup` | Signed in, and same-origin; finds only the user's own bookings (plus legacy bookings without an owner) |
 | Search, airports, offers | Public |
 
 Cookie-authenticated `POST` requests must come from the app itself: the `Origin` (or `Referer`) header has to match the
@@ -159,11 +162,14 @@ Deleting a user deletes their identities and sessions (`CASCADE`) and keeps thei
 
 - **`/login`** shows a button per configured provider and explains errors. Already signed-in users are sent straight
   back.
-- The **passenger and checkout pages** and **My bookings** need sign-in. The router sends signed-out visitors to
+- The **passenger and checkout pages**, **Find my booking** and **My bookings** need sign-in. The router sends signed-out visitors to
   `/login?returnTo=…` and back afterwards.
 - The **header** shows **Sign in**, or the user's avatar/name (linking to **My bookings**) and **Sign out**.
 - The passenger form suggests the signed-in user's email as the contact email.
 - If the session expires during checkout, the page says so and links to sign in again.
+- A private booking link (`/booking/lookup#code=…`) opened while signed out keeps its code in this tab
+  (`sessionStorage`) during sign-in, so the code never appears in sign-in URLs or server logs; the lookup runs
+  automatically afterwards.
 - The session cookie is `HttpOnly`, so JavaScript never reads it. The app asks `/api/auth/me` who is signed in.
 
 ## Testing
