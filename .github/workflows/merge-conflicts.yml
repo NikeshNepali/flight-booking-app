@@ -1,0 +1,74 @@
+# Fails a pull request that cannot be merged cleanly into its base branch, or that contains
+# leftover conflict markers (<<<<<<< / >>>>>>>). Make "Merge conflict check" a required status
+# check on main (with "branches must be up to date") so conflicting pull requests can't be merged.
+#
+# Uses pull_request_target so the check also runs when a pull request already has conflicts
+# (plain pull_request workflows don't run then). Security: it only runs git commands on the
+# pull request's files; it never installs or executes pull request code, and has read-only access.
+# Note: pull_request_target workflows run from the default branch, so changes to this file take
+# effect after they are merged into main.
+name: Merge conflicts
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-conflicts-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  conflicts:
+    name: Merge conflict check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch the pull request
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head"
+
+      - name: Try merging into the base branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git config user.name "merge-conflict-check"
+          git config user.email "merge-conflict-check@users.noreply.github.com"
+          if git merge --no-commit --no-ff pr/head > /dev/null 2>&1; then
+            echo "## ✅ Merges cleanly into \`${BASE_REF}\`" >> "$GITHUB_STEP_SUMMARY"
+            git merge --abort || true
+            exit 0
+          fi
+          conflicts="$(git diff --name-only --diff-filter=U)"
+          {
+            echo "## ❌ Merge conflicts with \`${BASE_REF}\`"
+            echo "Update the branch from \`${BASE_REF}\` and resolve these files:"
+            echo
+            printf '%s\n' "$conflicts" | sed 's/^/- `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$conflicts" | while read -r file; do
+            [ -n "$file" ] && echo "::error file=${file}::Merge conflict with ${BASE_REF}"
+          done
+          exit 1
+
+      - name: Look for leftover conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<<|>>>>>>>)( |$)' pr/head -- . > markers.txt; then
+            echo "## ❌ Conflict markers found" >> "$GITHUB_STEP_SUMMARY"
+            sed 's#^pr/head:##' markers.txt | while IFS=: read -r file line _; do
+              echo "::error file=${file},line=${line}::Leftover merge conflict marker"
+              echo "- \`${file}\` line ${line}" >> "$GITHUB_STEP_SUMMARY"
+            done
+            exit 1
+          fi
+          echo "No leftover conflict markers." >> "$GITHUB_STEP_SUMMARY"
