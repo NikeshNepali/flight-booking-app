@@ -36,8 +36,9 @@ container exits and Render keeps the previous deploy live.
 
 ## Automatic deploys
 
-`render.yaml` sets `autoDeployTrigger: commit`: every commit merged into `main` is deployed automatically. There is no
-CI gate, so run the checks locally before merging (see [Testing](testing.md#before-merging)). You can also deploy
+`render.yaml` sets `autoDeployTrigger: commit`: every commit merged into `main` is deployed automatically. GitHub Actions
+checks every pull request and push (see [Continuous integration](ci.md)), but Render does not wait for them; to deploy
+only commits whose checks pass, set `autoDeployTrigger: checksPass`. You can also deploy
 manually from the dashboard (**Manual Deploy**).
 
 Other option: `off` (deploy only manually).

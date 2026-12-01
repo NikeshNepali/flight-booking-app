@@ -17,6 +17,7 @@ order (test mode by default). Guests retrieve bookings later with a private book
 | [Frontend](frontend.md) | Pages, components, state, styling and accessibility |
 | [Configuration](configuration.md) | All environment variables |
 | [Docker](docker.md) | Images, build targets, docker compose, ports |
+| [Continuous integration](ci.md) | GitHub Actions checks on pull requests and `main`, coverage artifacts |
 | [Deploying to Render](deployment-render.md) | Blueprint deploy, automatic deploys, environment, free-plan limits |
 | [Security & privacy](security.md) | How secrets, personal data, payments and lookups are protected |
 | [Testing](testing.md) | Test suite, what is covered, checks to run before merging |
