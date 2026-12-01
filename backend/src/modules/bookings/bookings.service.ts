@@ -100,8 +100,12 @@ export function createBookingsService(deps: {
    * token cannot be recovered (we only store its hash), so a fresh one is issued — only
    * the browser that generated the random idempotency key can do this.
    */
-  async function replay(existing: BookingWithPassengers, offerId: string): Promise<BookingResult> {
-    if (existing.booking.providerOfferId !== offerId) {
+  async function replay(
+    existing: BookingWithPassengers,
+    offerId: string,
+    userId: string | null,
+  ): Promise<BookingResult> {
+    if (existing.booking.providerOfferId !== offerId || existing.booking.userId !== userId) {
       throw new AppError(
         409,
         ErrorCodes.VALIDATION_ERROR,
@@ -125,7 +129,11 @@ export function createBookingsService(deps: {
   }
 
   return {
-    async createBooking(input: CreateBookingInput): Promise<BookingResult> {
+    /** Creates a booking for the signed-in user (userId), or a guest booking when userId is null. */
+    async createBooking(
+      input: CreateBookingInput,
+      userId: string | null = null,
+    ): Promise<BookingResult> {
       if (!bookingsAllowed) {
         throw new AppError(
           403,
@@ -136,7 +144,7 @@ export function createBookingsService(deps: {
 
       // 1. Duplicate submission? Never call the provider twice for the same checkout.
       const existing = await repository.findByIdempotencyKey(input.idempotencyKey);
-      if (existing) return replay(existing, input.offerId);
+      if (existing) return replay(existing, input.offerId, userId);
 
       // 2. Re-check the offer with the provider: availability, expiry, current price.
       const offer = await provider.getOffer(input.offerId);
@@ -163,6 +171,7 @@ export function createBookingsService(deps: {
       const created = await repository.createPending(
         {
           idempotencyKey: input.idempotencyKey,
+          userId,
           provider: provider.name,
           providerOfferId: offer.id,
           lookupTokenHash: hashToken(lookupToken),
@@ -186,7 +195,7 @@ export function createBookingsService(deps: {
       if (!created) {
         // Lost a race with an identical concurrent request.
         const winner = await repository.findByIdempotencyKey(input.idempotencyKey);
-        if (winner) return replay(winner, input.offerId);
+        if (winner) return replay(winner, input.offerId, userId);
         throw new AppError(
           409,
           ErrorCodes.BOOKING_IN_PROGRESS,
@@ -234,6 +243,12 @@ export function createBookingsService(deps: {
       const confirmed = await repository.update(bookingId, bookingUpdateFromOrder(order));
       logger.info('Booking confirmed', { bookingId, providerOrderId: order.id });
       return { httpStatus: 201, booking: toBookingView(confirmed!, lookupToken) };
+    },
+
+    /** Bookings made by a signed-in user, newest first. */
+    async listForUser(userId: string): Promise<BookingView[]> {
+      const found = await repository.findByUserId(userId);
+      return found.map((booking) => toBookingView(booking));
     },
 
     async lookup(token: string): Promise<BookingView> {

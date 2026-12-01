@@ -23,3 +23,8 @@ export const airportLimiter = limiter(
 export const searchLimiter = limiter(60_000, 20, 'Too many searches. Please wait a minute.');
 export const bookingLimiter = limiter(15 * 60_000, 10, 'Too many booking attempts. Please wait.');
 export const lookupLimiter = limiter(15 * 60_000, 30, 'Too many lookup attempts. Please wait.');
+export const authLimiter = limiter(
+  15 * 60_000,
+  30,
+  'Too many sign-in attempts. Please wait a few minutes.',
+);

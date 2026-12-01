@@ -5,6 +5,9 @@ import express from 'express';
 import helmet from 'helmet';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { apiLimiter } from './middleware/rateLimit.js';
+import { loadSession, requireAuth, requireSameOrigin } from './modules/auth/auth.middleware.js';
+import type { AuthModule } from './modules/auth/auth.module.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
 import type { BookingsService } from './modules/bookings/bookings.service.js';
 import { createBookingsRouter } from './modules/bookings/bookings.routes.js';
 import type { FlightsService } from './modules/flights/flights.service.js';
@@ -17,6 +20,7 @@ export interface AppDependencies {
   flights: FlightsService;
   bookings: BookingsService;
   webhooks: WebhooksService;
+  auth: AuthModule;
   allowedOrigins: string[];
   health: () => Promise<Record<string, unknown>>;
   /** Absolute path of the built frontend (frontend/dist). When set, the API also serves the web app. */
@@ -33,7 +37,14 @@ export function createApp(deps: AppDependencies) {
       contentSecurityPolicy: {
         directives: {
           // Airline logos are served by Duffel's asset CDN.
-          'img-src': ["'self'", 'data:', 'https://assets.duffel.com'],
+          'img-src': [
+            "'self'",
+            'data:',
+            'https://assets.duffel.com',
+            // Profile pictures from the OAuth providers.
+            'https://avatars.githubusercontent.com',
+            'https://lh3.googleusercontent.com',
+          ],
           // Render already redirects to HTTPS; this would break plain-http local Docker runs.
           'upgrade-insecure-requests': null,
         },
@@ -44,6 +55,7 @@ export function createApp(deps: AppDependencies) {
     cors({
       origin: (origin, callback) => callback(null, !origin || deps.allowedOrigins.includes(origin)),
       methods: ['GET', 'POST'],
+      credentials: true, // session cookie on cross-origin dev setups (e.g. Vite on another port)
     }),
   );
 
@@ -52,12 +64,20 @@ export function createApp(deps: AppDependencies) {
 
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', apiLimiter);
+  app.use('/api', loadSession(deps.auth));
 
   app.get('/api/health', async (_req, res) => {
     sendSuccess(res, await deps.health());
   });
   app.use('/api', createFlightsRouter(deps.flights));
-  app.use('/api', createBookingsRouter(deps.bookings));
+  app.use('/api', createAuthRouter(deps.auth));
+  app.use(
+    '/api',
+    createBookingsRouter(deps.bookings, {
+      requireAuth: requireAuth(deps.auth),
+      requireSameOrigin: requireSameOrigin(deps.allowedOrigins),
+    }),
+  );
 
   // Single-service deployment (Docker/Render): serve the built Vue app from the same origin.
   const dist = deps.frontendDist;
