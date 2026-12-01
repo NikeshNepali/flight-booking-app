@@ -1,0 +1,23 @@
+# gitleaks configuration — used by .github/workflows/secret-scan.yml
+# Uses all of gitleaks' built-in rules (including `duffel-api-token`, AWS keys, GitHub tokens,
+# private keys, generic API keys, ...). https://github.com/gitleaks/gitleaks
+title = "SkyRoute secret scan"
+
+[extend]
+useDefault = true
+
+# If a test fixture or example ever trips a rule, allow it here *narrowly* (a specific path
+# or exact value) — never by disabling rules. Real secrets must be removed and rotated instead.
+[allowlist]
+description = "Generated files that never contain real secrets"
+paths = [
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)coverage/''',
+]
+# Exact example values used in docs/api-reference.md and tests. They are not credentials:
+# a sample idempotency key (a random UUID) and a sample booking lookup code from a demo
+# booking against a fake test backend.
+regexes = [
+  '''^3b241101-e2bb-4255-8caf-4136c566a962$''',
+  '''^7t_dpyNd-XErLdWjS9lbAtkaPseeWCbydnd1HqXgE94$''',
+]
