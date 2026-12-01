@@ -82,8 +82,9 @@ async function copy(text: string, what: 'code' | 'link') {
           code
         </h2>
         <p class="mt-1 text-sm text-slate-600">
-          This code is the only way to view this booking on this site (no account needed). We can't
-          show it again, so save it somewhere safe. Anyone with the code can see the booking.
+          Use it with <strong>Find my booking</strong> while signed in to this account; the booking
+          is also listed under My bookings. We can't show the code again, so save it somewhere safe
+          and don't share it.
         </p>
         <div class="mt-3 flex flex-col gap-2 sm:flex-row">
           <code

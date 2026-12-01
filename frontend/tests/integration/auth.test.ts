@@ -10,10 +10,12 @@ import AppHeader from '@/components/common/AppHeader.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useBookingDraft } from '@/composables/useBookingDraft';
 import { requireSignIn } from '@/router/guards';
+import { codeFromHash, stashLookupCode, takeLookupCode } from '@/composables/usePendingLookupCode';
 import { ApiError } from '@/services/api';
 import * as authApi from '@/services/auth';
 import * as bookingsApi from '@/services/bookings';
 import * as flightsApi from '@/services/flights';
+import BookingLookupView from '@/views/BookingLookupView.vue';
 import CheckoutView from '@/views/CheckoutView.vue';
 import LoginView from '@/views/LoginView.vue';
 import MyBookingsView from '@/views/MyBookingsView.vue';
@@ -101,7 +103,12 @@ function makeRouter() {
         name: 'confirmation',
         component: { template: '<div>confirmation</div>' },
       },
-      { path: '/booking/lookup', name: 'lookup', component: { template: '<div>lookup</div>' } },
+      {
+        path: '/booking/lookup',
+        name: 'lookup',
+        component: BookingLookupView,
+        meta: { requiresAuth: true },
+      },
     ],
   });
   router.beforeEach(requireSignIn);
@@ -333,9 +340,9 @@ describe('header', () => {
   }
 
   it('shows "Sign in" with a return path for signed-out visitors', async () => {
-    const { wrapper } = await mountHeader('/booking/lookup');
+    const { wrapper } = await mountHeader('/flights/off_1');
     const link = wrapper.get('a[aria-label="Sign in"]');
-    expect(link.attributes('href')).toBe('/login?returnTo=/booking/lookup');
+    expect(link.attributes('href')).toBe('/login?returnTo=/flights/off_1');
   });
 
   it('shows the user and signs out, leaving protected pages', async () => {
@@ -394,5 +401,54 @@ describe('booking pages when signed in', () => {
     expect(wrapper.text()).toContain('Your session has ended');
     const link = wrapper.findAll('a').find((a) => a.text().includes('Sign in again'))!;
     expect(link.attributes('href')).toBe('/login?returnTo=/book/off_1/passengers');
+  });
+});
+
+describe('Find my booking (requires sign-in)', () => {
+  const CODE = 'C'.repeat(43);
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    window.location.hash = '';
+  });
+
+  it('sends signed-out visitors to sign in', async () => {
+    const { router } = await visit('/booking/lookup');
+    expect(router.currentRoute.value.name).toBe('login');
+    expect(router.currentRoute.value.query.returnTo).toBe('/booking/lookup');
+    expect(bookings.lookupBooking).not.toHaveBeenCalled();
+  });
+
+  it("keeps a private link's code out of the sign-in URL and looks it up after sign-in", async () => {
+    const first = await visit(`/booking/lookup#code=${CODE}`);
+    expect(first.router.currentRoute.value.name).toBe('login');
+    expect(first.router.currentRoute.value.query.returnTo).toBe('/booking/lookup'); // no code in the URL
+    expect(first.router.currentRoute.value.fullPath).not.toContain(CODE); // the address bar never shows it
+
+    // Back from the provider, signed in: the page picks up the code kept in this tab.
+    await setUser(signedIn);
+    bookings.lookupBooking.mockResolvedValue(makeBooking({ bookingReference: 'LINKED' }));
+    const { wrapper } = await visit('/booking/lookup');
+    expect(bookings.lookupBooking).toHaveBeenCalledWith(CODE);
+    expect(wrapper.text()).toContain('LINKED');
+    expect(takeLookupCode()).toBeNull(); // used once
+  });
+
+  it('shows the lookup form to signed-in users with a pointer to My bookings', async () => {
+    await setUser(signedIn);
+    const { wrapper, router } = await visit('/booking/lookup');
+    expect(router.currentRoute.value.name).toBe('lookup');
+    expect(wrapper.text()).toContain('You can only open bookings made with your account');
+    expect(wrapper.find('a[href="/account/bookings"]').exists()).toBe(true);
+  });
+
+  it('pending-code helpers validate and clear the stored code', () => {
+    expect(codeFromHash(`#code=${CODE}`)).toBe(CODE);
+    expect(codeFromHash('#code=short')).toBeNull();
+    stashLookupCode(CODE);
+    expect(takeLookupCode()).toBe(CODE);
+    expect(takeLookupCode()).toBeNull();
+    sessionStorage.setItem('skyroute:pending-lookup-code', 'not-a-code');
+    expect(takeLookupCode()).toBeNull();
   });
 });

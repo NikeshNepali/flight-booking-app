@@ -43,7 +43,7 @@ const router = createRouter({
       path: '/booking/lookup',
       name: 'lookup',
       component: () => import('@/views/BookingLookupView.vue'),
-      meta: { title: 'Find your booking' },
+      meta: { title: 'Find your booking', requiresAuth: true },
     },
     {
       path: '/login',
