@@ -19,7 +19,8 @@ order (test mode by default). Guests retrieve bookings later with a private book
 | [Docker](docker.md) | Images, build targets, docker compose, ports |
 | [Deploying to Render](deployment-render.md) | Blueprint deploy, automatic deploys, environment, free-plan limits |
 | [Security & privacy](security.md) | How secrets, personal data, payments and lookups are protected |
-| [Testing](testing.md) | Test suite, what is covered, checks to run before merging |
+| [Testing](testing.md) | Unit, integration and component tests, coverage, checks to run before merging |
+| [Test report](test-report.md) | Latest test results and coverage by file |
 | [Contributing](contributing.md) | Branch naming, commit messages, workflow |
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes |
 
