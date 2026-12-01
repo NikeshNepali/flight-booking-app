@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createBookingSchema, lookupSchema } from '../src/modules/bookings/bookings.validation.js';
-import { searchSchema } from '../src/modules/flights/flights.validation.js';
-import { addDays, todayUtc } from '../src/utils/dates.js';
+import {
+  createBookingSchema,
+  lookupSchema,
+} from '../../src/modules/bookings/bookings.validation.js';
+import { searchSchema } from '../../src/modules/flights/flights.validation.js';
+import { addDays, todayUtc } from '../../src/utils/dates.js';
 
 const validSearch = {
   origin: 'lhr',
