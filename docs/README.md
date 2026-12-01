@@ -22,6 +22,7 @@ order (test mode by default). Guests retrieve bookings later with a private book
 | [Testing](testing.md) | Test suite, what is covered, checks to run before merging |
 | [Contributing](contributing.md) | Branch naming, commit messages, workflow |
 | [Troubleshooting](troubleshooting.md) | Common problems and fixes |
+| [Pull request checks](pr-checks.md) | Secret scanning and the merge conflict check that guard `main` |
 
 ## Tech stack
 

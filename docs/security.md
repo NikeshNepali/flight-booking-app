@@ -7,6 +7,8 @@
 - `.env` files are git-ignored and excluded from Docker images. `.env.example` files contain no real values (GitHub
   push protection blocks pushes containing Duffel tokens).
 - Configuration is validated on start; a token that doesn't match the mode stops the server.
+- Every pull request and push to `main` is scanned for leaked secrets with gitleaks, and a finding blocks merging
+  (see [Pull request checks](pr-checks.md)).
 
 ## Input validation
 
