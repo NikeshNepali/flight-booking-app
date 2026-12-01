@@ -2,12 +2,14 @@
 import { onMounted, ref } from 'vue';
 import { FlaskConical, TriangleAlert } from 'lucide-vue-next';
 import AppHeader from '@/components/common/AppHeader.vue';
+import { useAuth } from '@/composables/useAuth';
 import { getHealth } from '@/services/flights';
 import type { HealthInfo } from '@/types';
 
 const health = ref<HealthInfo | null>(null);
 
 onMounted(async () => {
+  void useAuth().ensureLoaded();
   try {
     health.value = await getHealth();
   } catch {

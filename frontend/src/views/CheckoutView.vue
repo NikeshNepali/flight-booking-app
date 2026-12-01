@@ -142,6 +142,8 @@ const errorTitle = computed(() => {
     case 'INVALID_PASSENGERS':
     case 'VALIDATION_ERROR':
       return 'Please check the passenger details';
+    case 'AUTH_REQUIRED':
+      return 'Your session has ended';
     case 'PAYMENT_FAILED':
       return 'Payment failed — you have not been charged for a booking';
     case 'NETWORK_TIMEOUT':
@@ -339,6 +341,12 @@ const sliceLabel = (i: number) =>
             >
               Pressing “Book now” again is safe — it will not create a second booking.
             </p>
+            <RouterLink
+              v-if="submitError.code === 'AUTH_REQUIRED'"
+              :to="{ name: 'login', query: { returnTo: `/book/${offerId}/passengers` } }"
+              class="mt-2 inline-block font-medium underline"
+              >Sign in again</RouterLink
+            >
             <RouterLink
               v-if="submitError.code === 'OFFER_EXPIRED'"
               to="/"

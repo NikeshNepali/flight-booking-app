@@ -56,3 +56,9 @@ export async function lookupBooking(token: string): Promise<BookingView> {
   });
   return data;
 }
+
+/** Bookings made by the signed-in user (requires a session). */
+export async function getMyBookings(): Promise<BookingView[]> {
+  const { data } = await apiRequest<BookingView[]>({ url: '/bookings/mine' });
+  return data;
+}
